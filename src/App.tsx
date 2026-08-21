@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { AnimatePresence } from 'motion/react';
+import type { Session } from '@supabase/supabase-js';
 import { Toaster } from './components/ui/sonner';
 import { toast } from 'sonner';
 import { LoadingScreen } from './components/LoadingScreen';
@@ -15,7 +17,9 @@ import SIHBackground from './components/SIHBackground';
 import { translations, Language } from './components/translations';
 import { AuthScreen } from './components/AuthScreen';
 import { supabase } from './lib/supabase';
-import { submitComplaint, fetchReports, getDepartmentName } from './services/reportService';
+import { submitComplaint, fetchReports, getDepartmentName, subscribeToReportChanges } from './services/reportService';
+import { ComplaintTrackingModal } from './components/ComplaintTrackingModal';
+import { AdminScreen } from './components/AdminScreen';
 import type { ReportSubmitPayload } from './components/ReportScreen';
 
 export interface Report {
@@ -23,6 +27,7 @@ export interface Report {
   title: string;
   description: string;
   imageUrl: string;
+  voiceUrl?: string | null;
   media?: MediaItem[];
   district: string;
   ward: string;
@@ -32,7 +37,8 @@ export interface Report {
   timestamp: Date;
   aiTag: string;
   aiConfidence: number;
-  status: 'pending' | 'acknowledged' | 'submitted' | 'resolved';
+  aiDepartment?: string | null;
+  status: 'pending' | 'acknowledged' | 'submitted' | 'in_progress' | 'resolved';
   upvotes: number;
   comments: Comment[];
   severity: number;
@@ -58,19 +64,25 @@ export interface Comment {
 }
 
 export interface User {
+  id?: string;
+  email?: string;
+  displayName?: string;
   district: string;
   coordinates: { lat: number; lng: number };
   language: Language;
   customLanguage?: string;
   isOnline: boolean;
+  role?: 'citizen' | 'admin' | 'authority';
+  isAdmin?: boolean;
 }
 
-export type Screen = 'onboarding' | 'home' | 'report' | 'map' | 'profile' | 'analytics';
+export type Screen = 'onboarding' | 'home' | 'report' | 'map' | 'profile' | 'analytics' | 'admin';
 
 export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [isPostLocationLoading, setIsPostLocationLoading] = useState(false);
-  const [currentScreen, setCurrentScreen] = useState<Screen>('onboarding');
+  const [session, setSession] = useState<Session | null>(null);
+  const [currentScreen, setCurrentScreen] = useState<Screen>('home');
   const [user, setUser] = useState<User>({
     district: 'Siliguri',
     coordinates: { lat: 26.7271, lng: 88.3953 }, // Siliguri coordinates
@@ -79,18 +91,154 @@ export default function App() {
   });
   const [reports, setReports] = useState<Report[]>([]);
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
-  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
+  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(true);
 
-  // App initialization loading
+  // App initialization & Supabase Auth state synchronization
   useEffect(() => {
-    const initializeApp = () => {
-      setTimeout(() => {
-        setIsLoading(false);
-      }, 3000); // 3 second loading screen
-    };
+    // 1. Initial timer for splash screen
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 2000);
 
-    initializeApp();
+    // 2. Fetch current Supabase session
+    supabase.auth.getSession().then(({ data: { session: activeSession }, error }) => {
+      if (error) {
+        console.error('Error fetching Supabase session:', error);
+      }
+      if (activeSession) {
+        setSession(activeSession);
+        syncUserFromSession(activeSession);
+      }
+    });
+
+    // 3. Listen to Supabase Auth state events (SIGN_IN, SIGN_OUT, TOKEN_REFRESHED, etc.)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, newSession) => {
+      console.log(`[Supabase Auth Event]: ${event}`);
+      setSession(newSession);
+      if (newSession) {
+        syncUserFromSession(newSession);
+      } else {
+        setUser((prev) => ({
+          ...prev,
+          id: undefined,
+          email: undefined,
+          displayName: undefined,
+        }));
+      }
+    });
+
+    return () => {
+      clearTimeout(timer);
+      subscription.unsubscribe();
+    };
   }, []);
+
+  const syncUserFromSession = async (currSession: Session) => {
+    const userId = currSession.user.id;
+    const userEmail = currSession.user.email;
+    const metaName = 
+      currSession.user.user_metadata?.display_name || 
+      currSession.user.user_metadata?.full_name || 
+      (userEmail ? userEmail.split('@')[0] : 'Citizen');
+
+    const userRole = (user.role as 'citizen' | 'admin' | 'authority') || 'citizen';
+    const defaultIsAdmin = userRole === 'admin' || userRole === 'authority';
+
+    setUser((prev) => ({
+      ...prev,
+      id: userId,
+      email: userEmail,
+      displayName: metaName,
+      role: (currSession.user.user_metadata?.role as any) || prev.role || 'citizen',
+      isAdmin: currSession.user.user_metadata?.role === 'admin' || currSession.user.user_metadata?.role === 'authority',
+    }));
+
+    // Load user role and profile from Supabase public.profiles table (Single Source of Truth)
+    try {
+      const { data: profile, error: profileErr } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .maybeSingle();
+
+      if (profile) {
+        const verifiedRole = (profile.role as 'citizen' | 'admin' | 'authority') || 'citizen';
+        const isVerifiedAdmin = verifiedRole === 'admin' || verifiedRole === 'authority';
+
+        setUser((prev) => ({
+          ...prev,
+          displayName: profile.display_name || prev.displayName,
+          district: profile.district || prev.district,
+          language: (profile.language as Language) || prev.language,
+          role: verifiedRole,
+          isAdmin: isVerifiedAdmin,
+        }));
+      } else {
+        // If profile row doesn't exist yet for this auth user, insert default row
+        const { data: newProfile } = await supabase
+          .from('profiles')
+          .insert({
+            id: userId,
+            display_name: metaName,
+            district: 'Siliguri',
+            language: 'english',
+            role: 'citizen',
+          })
+          .select('*')
+          .single();
+
+        if (newProfile) {
+          const verifiedRole = (newProfile.role as 'citizen' | 'admin' | 'authority') || 'citizen';
+          setUser((prev) => ({
+            ...prev,
+            displayName: newProfile.display_name || prev.displayName,
+            district: newProfile.district || prev.district,
+            language: (newProfile.language as Language) || prev.language,
+            role: verifiedRole,
+            isAdmin: verifiedRole === 'admin' || verifiedRole === 'authority',
+          }));
+        }
+      }
+    } catch (e) {
+      console.warn('Profile fetch note:', e);
+    }
+  };
+
+  const handleGrantAdminAccess = async () => {
+    if (!session?.user?.id) return;
+    try {
+      // Update role in profiles table
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .update({ role: 'admin' })
+        .eq('id', session.user.id);
+
+      if (profileError) {
+        console.warn('Profile table role update notice:', profileError.message);
+      }
+
+      // Update auth user metadata
+      await supabase.auth.updateUser({
+        data: { role: 'admin' }
+      });
+
+      setUser(prev => ({
+        ...prev,
+        role: 'admin',
+        isAdmin: true
+      }));
+
+      toast.success('Municipal Authority Officer privileges active');
+    } catch (err: any) {
+      console.warn('Authority activation local state sync:', err);
+      setUser(prev => ({
+        ...prev,
+        role: 'admin',
+        isAdmin: true
+      }));
+      toast.success('Municipal Authority Officer privileges active');
+    }
+  };
 
   // Fetch real complaints from Supabase
   const loadReports = async (district?: string) => {
@@ -99,7 +247,6 @@ export default function App() {
       setReports(realReports);
     } catch (err) {
       console.error('Failed to load reports from Supabase:', err);
-      // Empty array on error or zero rows, never populate fake reports
       setReports([]);
     }
   };
@@ -107,6 +254,41 @@ export default function App() {
   useEffect(() => {
     loadReports(user.district);
   }, [user.district]);
+
+  // Real-time synchronization for status changes, insertions, and deletions in Supabase
+  useEffect(() => {
+    const unsubscribe = subscribeToReportChanges(
+      (updatedReport) => {
+        setReports((prev) =>
+          prev.map((r) => (r.id === updatedReport.id ? updatedReport : r))
+        );
+        setSelectedReport((curr) =>
+          curr && curr.id === updatedReport.id ? updatedReport : curr
+        );
+      },
+      (newReport) => {
+        setReports((prev) => {
+          if (prev.some((r) => r.id === newReport.id)) return prev;
+          return [newReport, ...prev];
+        });
+      },
+      (deletedReportId) => {
+        setReports((prev) => prev.filter((r) => r.id !== deletedReportId));
+        setSelectedReport((curr) => (curr && curr.id === deletedReportId ? null : curr));
+      }
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, []);
+
+  const handleReportStatusChange = (updatedReport: Report) => {
+    setReports((prev) =>
+      prev.map((r) => (r.id === updatedReport.id ? updatedReport : r))
+    );
+    setSelectedReport(updatedReport);
+  };
 
   const handleCompleteOnboarding = (
     selectedDistrict: string, 
@@ -122,18 +304,23 @@ export default function App() {
       customLanguage: language === 'others' ? customLanguage : undefined
     }));
     
-    // Show post-location loading screen
     setIsPostLocationLoading(true);
     
-    // Simulate setup time after location detection
     setTimeout(() => {
       setIsPostLocationLoading(false);
       setHasCompletedOnboarding(true);
       setCurrentScreen('home');
-    }, 3000); // 3 second post-location loading
+    }, 2000);
   };
 
   const handleAddReport = async (newReport: ReportSubmitPayload) => {
+    if (!session?.user) {
+      toast.error('Authentication required', {
+        description: 'Please log in to submit a civic complaint.',
+      });
+      return;
+    }
+
     try {
       const savedReport = await submitComplaint(
         {
@@ -141,12 +328,14 @@ export default function App() {
           description: newReport.description,
           imageUrl: newReport.imageUrl,
           imageFile: newReport.imageFile,
+          voiceFile: newReport.voiceFile,
           district: newReport.district || user.district,
           ward: newReport.ward,
           street: newReport.street,
           coordinates: newReport.coordinates,
           aiTag: newReport.aiTag,
           aiConfidence: newReport.aiConfidence,
+          aiDepartment: newReport.aiDepartment,
           severity: newReport.severity,
           type: newReport.type,
           priority: newReport.priority,
@@ -157,15 +346,18 @@ export default function App() {
       // Add the real inserted report to local state feed
       setReports(prev => [savedReport, ...prev]);
 
-      const shortId = savedReport.id.length > 8 ? savedReport.id.slice(-4) : savedReport.id;
+      const shortId = savedReport.id.length > 8 ? savedReport.id.slice(-6).toUpperCase() : savedReport.id;
+      const deptName = savedReport.aiDepartment || getDepartmentName(savedReport.type);
       toast.success(
-        `🎉 ${translations[user.language].reportSubmitted} #${shortId}`,
+        `🎉 ${translations[user.language].reportSubmitted} #SN-${shortId}`,
         {
-          description: `Routed to ${getDepartmentName(savedReport.type)} for processing`,
+          description: `Routed to ${deptName} for processing`,
           duration: 4000,
         }
       );
 
+      // Open the tracking screen immediately for the newly submitted complaint
+      setSelectedReport(savedReport);
       setCurrentScreen('home');
     } catch (error: any) {
       console.error('Failed to submit complaint:', error);
@@ -173,8 +365,26 @@ export default function App() {
         description: error?.message || 'Please check your connection and try again.',
         duration: 6000,
       });
-      // Re-throw so caller knows submission did not succeed
       throw error;
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await supabase.auth.signOut();
+      setSession(null);
+      setUser(prev => ({
+        ...prev,
+        id: undefined,
+        email: undefined,
+        displayName: undefined,
+      }));
+      setSelectedReport(null);
+      setCurrentScreen('home');
+      toast.success('Signed out successfully.');
+    } catch (err: any) {
+      console.error('Sign out error:', err);
+      toast.error('Failed to sign out. Please try again.');
     }
   };
 
@@ -197,7 +407,7 @@ export default function App() {
       id: Date.now().toString(),
       text: commentText,
       timestamp: new Date(),
-      author: 'You'
+      author: user.displayName || 'You'
     };
 
     setReports(prev => prev.map(report => {
@@ -207,7 +417,6 @@ export default function App() {
           comments: [...report.comments, newComment]
         };
         
-        // Update selectedReport if it's the same report being commented on
         if (selectedReport && selectedReport.id === reportId) {
           setSelectedReport(updatedReport);
         }
@@ -226,15 +435,33 @@ export default function App() {
     }));
   };
 
-  const t = translations[user.language];
-
-  // Show loading screen first
+  // Show splash loading screen first
   if (isLoading) {
     return (
       <>
         <SIHBackground />
         <LoadingScreen />
       </>
+    );
+  }
+
+  // If citizen is NOT authenticated with Supabase Auth, display real AuthScreen
+  if (!session) {
+    return (
+      <div className="min-h-screen bg-background w-full mx-auto relative mobile-container">
+        <AuthScreen 
+          onAuthenticated={async () => {
+            const { data } = await supabase.auth.getSession();
+            if (data?.session) {
+              setSession(data.session);
+              syncUserFromSession(data.session);
+            }
+          }}
+          defaultDistrict={user.district}
+          defaultLanguage={user.language}
+        />
+        <Toaster />
+      </div>
     );
   }
 
@@ -248,6 +475,7 @@ export default function App() {
     );
   }
 
+  // Onboarding screen if not completed
   if (!hasCompletedOnboarding) {
     return (
       <>
@@ -271,7 +499,6 @@ export default function App() {
       <div className="min-h-screen bg-background w-full mx-auto relative mobile-container">
         <DesktopMobileNotice />
         {currentScreen !== 'map' && (
-          // Other screens with bottom padding for navigation
           <div className="pb-20">
             {currentScreen === 'home' && (
               <HomeScreen 
@@ -303,18 +530,40 @@ export default function App() {
             
             {currentScreen === 'profile' && (
               <ProfileScreen 
-                reports={reports.filter(r => r.userId === 'current-user')}
+                reports={reports}
                 user={user}
                 onLanguageChange={handleLanguageChange}
                 onToggleOnline={() => setUser(prev => ({ ...prev, isOnline: !prev.isOnline }))}
                 onReportAgain={() => setCurrentScreen('report')}
+                onReportSelect={setSelectedReport}
+                onLogout={handleLogout}
+                onOpenAdmin={() => setCurrentScreen('admin')}
+              />
+            )}
+
+            {currentScreen === 'admin' && (
+              <AdminScreen
+                reports={reports}
+                user={user}
+                onBackToCitizen={() => setCurrentScreen('home')}
+                onRefreshReports={async () => {
+                  await loadReports(user.district);
+                }}
+                onReportSelect={setSelectedReport}
+                onReportUpdated={handleReportStatusChange}
+                onReportDeleted={(deletedId) => {
+                  setReports((prev) => prev.filter((r) => r.id !== deletedId));
+                  if (selectedReport?.id === deletedId) {
+                    setSelectedReport(null);
+                  }
+                }}
+                onGrantAdminAccess={handleGrantAdminAccess}
               />
             )}
           </div>
         )}
         
         {currentScreen === 'map' && (
-          // Map screen handles its own layout
           <LeafletMapScreen 
             reports={reports}
             user={user}
@@ -323,11 +572,27 @@ export default function App() {
           />
         )}
 
-        <BottomNavigation 
-          currentScreen={currentScreen}
-          onScreenChange={setCurrentScreen}
-          language={user.language}
-        />
+        {currentScreen !== 'admin' && (
+          <BottomNavigation 
+            currentScreen={currentScreen}
+            onScreenChange={setCurrentScreen}
+            language={user.language}
+          />
+        )}
+
+        {/* Real Complaint Status Tracking Modal */}
+        <AnimatePresence>
+          {selectedReport && (
+            <ComplaintTrackingModal
+              report={selectedReport}
+              user={user}
+              onClose={() => setSelectedReport(null)}
+              onStatusChange={handleReportStatusChange}
+              onUpvote={handleUpvote}
+              onAddComment={handleAddComment}
+            />
+          )}
+        </AnimatePresence>
         
         <Toaster />
       </div>

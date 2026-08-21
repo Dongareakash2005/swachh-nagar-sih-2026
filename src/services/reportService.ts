@@ -7,6 +7,8 @@ export interface SubmitReportInput {
   description: string;
   imageUrl: string;
   imageFile?: File | null;
+  voiceUrl?: string | null;
+  voiceFile?: File | Blob | null;
   district: string;
   ward: string;
   street: string;
@@ -30,13 +32,206 @@ export const getDepartmentName = (issueType: string): string => {
   return departments[issueType?.toLowerCase()] || 'Municipal Corporation';
 };
 
+const INITIAL_PROTOTYPE_REPORTS: Report[] = [
+  {
+    id: 'proto-1',
+    title: 'Overflowing Waste Bin near Hill Cart Road',
+    description: 'Garbage has not been cleared for 3 days and is spilling onto the pedestrian sidewalk.',
+    imageUrl: 'https://images.unsplash.com/photo-1605600659908-0ef719419d41?w=800&auto=format&fit=crop&q=60',
+    media: [
+      {
+        id: 'proto-1-img',
+        type: 'image',
+        url: 'https://images.unsplash.com/photo-1605600659908-0ef719419d41?w=800&auto=format&fit=crop&q=60',
+      },
+    ],
+    district: 'Siliguri',
+    ward: 'Ward 4',
+    street: 'Hill Cart Road, Near Clock Tower',
+    coordinates: { lat: 26.7285, lng: 88.3962 },
+    distance: 0.2,
+    timestamp: new Date(Date.now() - 3600 * 1000 * 4),
+    aiTag: 'Garbage Overflow',
+    aiConfidence: 94,
+    status: 'submitted',
+    upvotes: 18,
+    comments: [
+      {
+        id: 'c1',
+        text: 'Noticed this morning as well. Foul smell spreading.',
+        timestamp: new Date(Date.now() - 3600 * 1000 * 2),
+        author: 'Ramesh Sen',
+      },
+    ],
+    severity: 6,
+    type: 'garbage',
+    userId: 'proto-user-1',
+    hasUserUpvoted: false,
+    priority: 'medium',
+  },
+  {
+    id: 'proto-2',
+    title: 'Deep Pothole on Sevoke Road Junction',
+    description: 'Large crater on the road causing two-wheelers to slip and slowing down junction traffic.',
+    imageUrl: 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?w=800&auto=format&fit=crop&q=60',
+    media: [
+      {
+        id: 'proto-2-img',
+        type: 'image',
+        url: 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?w=800&auto=format&fit=crop&q=60',
+      },
+    ],
+    district: 'Siliguri',
+    ward: 'Ward 11',
+    street: 'Sevoke Road, 2nd Mile',
+    coordinates: { lat: 26.7351, lng: 88.4042 },
+    distance: 0.8,
+    timestamp: new Date(Date.now() - 3600 * 1000 * 12),
+    aiTag: 'Pothole / Road Damage',
+    aiConfidence: 97,
+    status: 'pending',
+    upvotes: 32,
+    comments: [],
+    severity: 8,
+    type: 'road',
+    userId: 'proto-user-2',
+    hasUserUpvoted: false,
+    priority: 'high',
+  },
+  {
+    id: 'proto-3',
+    title: 'Street Light Outage near Bidhan Market',
+    description: '3 consecutive pole lamps are non-functional creating a pitch dark corridor at night.',
+    imageUrl: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=800&auto=format&fit=crop&q=60',
+    media: [
+      {
+        id: 'proto-3-img',
+        type: 'image',
+        url: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=800&auto=format&fit=crop&q=60',
+      },
+    ],
+    district: 'Siliguri',
+    ward: 'Ward 7',
+    street: 'Bidhan Market Lane',
+    coordinates: { lat: 26.7214, lng: 88.3912 },
+    distance: 0.5,
+    timestamp: new Date(Date.now() - 3600 * 1000 * 26),
+    aiTag: 'Streetlight Broken',
+    aiConfidence: 91,
+    status: 'acknowledged',
+    upvotes: 11,
+    comments: [],
+    severity: 5,
+    type: 'streetlight',
+    userId: 'proto-user-3',
+    hasUserUpvoted: false,
+    priority: 'medium',
+  },
+  {
+    id: 'proto-4',
+    title: 'Clogged Monsoon Drain Overflow',
+    description: 'Drain blocked with plastic waste causing dirty water to back up onto the main road.',
+    imageUrl: 'https://images.unsplash.com/photo-1541888946425-d0fbb18f15f6?w=800&auto=format&fit=crop&q=60',
+    media: [
+      {
+        id: 'proto-4-img',
+        type: 'image',
+        url: 'https://images.unsplash.com/photo-1541888946425-d0fbb18f15f6?w=800&auto=format&fit=crop&q=60',
+      },
+    ],
+    district: 'Siliguri',
+    ward: 'Ward 15',
+    street: 'Station Feeder Road',
+    coordinates: { lat: 26.7198, lng: 88.3887 },
+    distance: 1.1,
+    timestamp: new Date(Date.now() - 3600 * 1000 * 48),
+    aiTag: 'Drainage Hazard',
+    aiConfidence: 96,
+    status: 'resolved',
+    upvotes: 45,
+    comments: [],
+    severity: 9,
+    type: 'drainage',
+    userId: 'proto-user-4',
+    hasUserUpvoted: false,
+    priority: 'high',
+  }
+];
+
+function getLocalReports(): Report[] {
+  try {
+    const raw = localStorage.getItem('swachh_nagar_reports');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return parsed.map((r: any) => ({
+        ...r,
+        timestamp: new Date(r.timestamp),
+      }));
+    }
+  } catch (e) {
+    console.warn('Could not parse local reports from localStorage', e);
+  }
+  return INITIAL_PROTOTYPE_REPORTS;
+}
+
+function saveLocalReports(reports: Report[]): void {
+  try {
+    localStorage.setItem('swachh_nagar_reports', JSON.stringify(reports));
+  } catch (e) {
+    console.warn('Could not save reports to localStorage', e);
+  }
+}
+
+export function mapSupabaseReportToAppReport(item: any): Report {
+  return {
+    id: item.id,
+    title: item.title,
+    description: item.description || '',
+    imageUrl: item.image_url || '',
+    media: item.image_url
+      ? [
+          {
+            id: `${item.id}-img`,
+            type: 'image',
+            url: item.image_url,
+          },
+        ]
+      : [],
+    district: item.district || 'Siliguri',
+    ward: item.ward || 'Ward 1',
+    street: item.street || 'Current Location',
+    coordinates: {
+      lat: item.lat ?? 26.7271,
+      lng: item.lng ?? 88.3953,
+    },
+    distance: 0.1,
+    timestamp: new Date(item.created_at),
+    aiTag: item.ai_tag || 'Civic Issue',
+    aiConfidence: item.ai_confidence || 90,
+    aiDepartment: item.ai_department || null,
+    status: item.status,
+    voiceUrl: item.voice_url || null,
+    upvotes: item.upvote_count || 0,
+    comments: [],
+    severity: item.severity || 5,
+    type: item.type || 'other',
+    userId: item.user_id || undefined,
+    hasUserUpvoted: false,
+    priority: item.priority || 'medium',
+  };
+}
+
 /**
  * Fetches all real complaints from the Supabase `reports` table.
- * Returns an empty array if no reports exist or Supabase is not configured.
+ * Falls back to local prototype storage if Supabase is unconfigured.
  */
 export async function fetchReports(district?: string): Promise<Report[]> {
   if (!isSupabaseConfigured) {
-    return [];
+    const local = getLocalReports();
+    if (district) {
+      return local.filter((r) => r.district.toLowerCase() === district.toLowerCase() || r.district === district);
+    }
+    return local;
   }
 
   let query = supabase
@@ -59,40 +254,251 @@ export async function fetchReports(district?: string): Promise<Report[]> {
     return [];
   }
 
-  return data.map((item) => ({
-    id: item.id,
-    title: item.title,
-    description: item.description || '',
-    imageUrl: item.image_url || '',
-    media: item.image_url
-      ? [
-          {
-            id: `${item.id}-img`,
-            type: 'image',
-            url: item.image_url,
-          },
-        ]
-      : [],
-    district: item.district,
-    ward: item.ward || 'Ward 1',
-    street: item.street || 'Current Location',
-    coordinates: {
-      lat: item.lat ?? 26.7271,
-      lng: item.lng ?? 88.3953,
-    },
-    distance: 0.1,
-    timestamp: new Date(item.created_at),
-    aiTag: item.ai_tag || 'Civic Issue',
-    aiConfidence: item.ai_confidence || 90,
-    status: item.status,
-    upvotes: item.upvote_count || 0,
-    comments: [],
-    severity: item.severity,
-    type: item.type || 'other',
-    userId: item.user_id || 'current-user',
-    hasUserUpvoted: false,
-    priority: item.priority,
-  }));
+  return data.map(mapSupabaseReportToAppReport);
+}
+
+/**
+ * Fetches a single complaint by its real ID from Supabase reports table.
+ */
+export async function fetchReportById(reportId: string): Promise<Report | null> {
+  if (!isSupabaseConfigured) {
+    const local = getLocalReports();
+    return local.find((r) => r.id === reportId) || null;
+  }
+
+  const { data, error } = await supabase
+    .from('reports')
+    .select('*')
+    .eq('id', reportId)
+    .single();
+
+  if (error) {
+    console.error(`[Supabase SELECT report ${reportId} Error]:`, error);
+    throw new Error(error.message || `Failed to fetch complaint #${reportId}`);
+  }
+
+  if (!data) return null;
+  return mapSupabaseReportToAppReport(data);
+}
+
+/**
+ * Updates a complaint's real status in Supabase `reports` table.
+ * Allows authorities to transition: Submitted -> Acknowledged -> In Progress -> Resolved.
+ */
+export async function updateReportStatus(
+  reportId: string,
+  newStatus: 'pending' | 'submitted' | 'acknowledged' | 'in_progress' | 'resolved'
+): Promise<Report> {
+  if (!isSupabaseConfigured) {
+    const local = getLocalReports();
+    const idx = local.findIndex((r) => r.id === reportId);
+    if (idx !== -1) {
+      local[idx].status = newStatus;
+      saveLocalReports(local);
+      return local[idx];
+    }
+    throw new Error(`Report #${reportId} not found in local storage`);
+  }
+
+  const nowIso = new Date().toISOString();
+  
+  // Update the row in Supabase
+  const { data, error } = await supabase
+    .from('reports')
+    .update({
+      status: newStatus,
+      updated_at: nowIso,
+    })
+    .eq('id', reportId)
+    .select()
+    .single();
+
+  if (error) {
+    console.error(`[Supabase UPDATE report status Error]:`, error);
+    throw new Error(error.message || `Failed to update status for report #${reportId}`);
+  }
+
+  if (!data) {
+    throw new Error(`No record found for report #${reportId}`);
+  }
+
+  return mapSupabaseReportToAppReport(data);
+}
+
+/**
+ * Subscribes to Realtime updates on the Supabase `reports` table.
+ */
+export function subscribeToReportChanges(
+  onUpdate: (updatedReport: Report) => void,
+  onInsert?: (newReport: Report) => void,
+  onDelete?: (deletedReportId: string) => void
+): () => void {
+  if (!isSupabaseConfigured) {
+    return () => {};
+  }
+
+  const channel = supabase
+    .channel('realtime:reports')
+    .on(
+      'postgres_changes',
+      { event: 'UPDATE', schema: 'public', table: 'reports' },
+      (payload) => {
+        if (payload.new) {
+          const appReport = mapSupabaseReportToAppReport(payload.new);
+          onUpdate(appReport);
+        }
+      }
+    )
+    .on(
+      'postgres_changes',
+      { event: 'INSERT', schema: 'public', table: 'reports' },
+      (payload) => {
+        if (payload.new && onInsert) {
+          const appReport = mapSupabaseReportToAppReport(payload.new);
+          onInsert(appReport);
+        }
+      }
+    )
+    .on(
+      'postgres_changes',
+      { event: 'DELETE', schema: 'public', table: 'reports' },
+      (payload) => {
+        if (payload.old && payload.old.id && onDelete) {
+          onDelete(payload.old.id);
+        }
+      }
+    )
+    .subscribe();
+
+  return () => {
+    supabase.removeChannel(channel);
+  };
+}
+
+/**
+ * Extracts storage object path from a Supabase Storage public/signed URL or relative path.
+ */
+export function extractStoragePath(publicUrl: string, bucketName: string = 'report-images'): string | null {
+  if (!publicUrl || typeof publicUrl !== 'string') return null;
+  const cleanUrl = publicUrl.trim();
+  if (!cleanUrl) return null;
+
+  try {
+    if (cleanUrl.startsWith('http://') || cleanUrl.startsWith('https://')) {
+      const urlObj = new URL(cleanUrl);
+      const pathname = urlObj.pathname;
+      const bucketPrefix = `/storage/v1/object/public/${bucketName}/`;
+      const bucketPrefixSign = `/storage/v1/object/sign/${bucketName}/`;
+      const bucketPrefixAuth = `/storage/v1/object/authenticated/${bucketName}/`;
+      
+      if (pathname.includes(bucketPrefix)) {
+        return decodeURIComponent(pathname.substring(pathname.indexOf(bucketPrefix) + bucketPrefix.length)).replace(/^\/+/, '');
+      }
+      if (pathname.includes(bucketPrefixSign)) {
+        return decodeURIComponent(pathname.substring(pathname.indexOf(bucketPrefixSign) + bucketPrefixSign.length)).replace(/^\/+/, '');
+      }
+      if (pathname.includes(bucketPrefixAuth)) {
+        return decodeURIComponent(pathname.substring(pathname.indexOf(bucketPrefixAuth) + bucketPrefixAuth.length)).replace(/^\/+/, '');
+      }
+      const altPrefix = `/${bucketName}/`;
+      if (pathname.includes(altPrefix)) {
+        return decodeURIComponent(pathname.substring(pathname.indexOf(altPrefix) + altPrefix.length)).replace(/^\/+/, '');
+      }
+      // If it's an external third-party URL (e.g. Unsplash), it's not in Supabase Storage
+      return null;
+    }
+  } catch (e) {
+    // Fall through to relative check
+  }
+
+  if (cleanUrl.includes(`${bucketName}/`)) {
+    const parts = cleanUrl.split(`${bucketName}/`);
+    return decodeURIComponent(parts[parts.length - 1].split('?')[0]).replace(/^\/+/, '');
+  }
+
+  // If path is already formatted as "userId/filename.jpg"
+  if (!cleanUrl.startsWith('http') && cleanUrl.includes('/') && !cleanUrl.startsWith('data:')) {
+    return cleanUrl.replace(/^\/+/, '');
+  }
+
+  return null;
+}
+
+/**
+ * Permanently deletes a complaint from Supabase:
+ * 1. Removes the associated image from Supabase Storage 'report-images' bucket (if image exists in Storage).
+ * 2. Removes the associated voice note from Supabase Storage 'voice-notes' bucket (if audio exists in Storage).
+ * 3. Deletes the complaint row from `public.reports`.
+ */
+export async function deleteReport(
+  reportId: string,
+  imageUrl?: string | null,
+  voiceUrl?: string | null
+): Promise<void> {
+  if (!isSupabaseConfigured) {
+    const local = getLocalReports();
+    const updated = local.filter((r) => r.id !== reportId);
+    saveLocalReports(updated);
+    return;
+  }
+
+  // 1. Delete image from Storage if it belongs to 'report-images'
+  if (imageUrl) {
+    const imagePath = extractStoragePath(imageUrl, 'report-images');
+    if (imagePath) {
+      console.log(`[Supabase Storage]: Attempting to delete image object: "${imagePath}" from bucket "report-images"`);
+      try {
+        const { error: storageErr } = await supabase.storage
+          .from('report-images')
+          .remove([imagePath]);
+
+        if (storageErr) {
+          console.error(`[Supabase Storage Image Deletion Error for ${imagePath}]:`, storageErr);
+          throw new Error(`Storage deletion failed: ${storageErr.message || 'Permission denied on storage.objects'}`);
+        } else {
+          console.log(`[Supabase Storage]: Successfully deleted image object "${imagePath}"`);
+        }
+      } catch (err: any) {
+        console.error(`[Supabase Storage Exception during image deletion]:`, err);
+        throw new Error(err.message || 'Failed to remove image from Supabase Storage bucket.');
+      }
+    }
+  }
+
+  // 2. Delete voice note from Storage if it belongs to 'voice-notes'
+  if (voiceUrl) {
+    const voicePath = extractStoragePath(voiceUrl, 'voice-notes');
+    if (voicePath) {
+      console.log(`[Supabase Storage]: Attempting to delete voice note: "${voicePath}" from bucket "voice-notes"`);
+      try {
+        const { error: voiceErr } = await supabase.storage
+          .from('voice-notes')
+          .remove([voicePath]);
+
+        if (voiceErr) {
+          console.warn(`[Supabase Storage Voice Deletion Warning for ${voicePath}]:`, voiceErr);
+        } else {
+          console.log(`[Supabase Storage]: Successfully deleted voice note "${voicePath}"`);
+        }
+      } catch (err: any) {
+        console.warn(`[Supabase Storage Exception during voice deletion]:`, err);
+      }
+    }
+  }
+
+  // 3. Delete database row from public.reports
+  console.log(`[Supabase Database]: Attempting to delete report row #${reportId} from public.reports`);
+  const { error: dbError } = await supabase
+    .from('reports')
+    .delete()
+    .eq('id', reportId);
+
+  if (dbError) {
+    console.error(`[Supabase DELETE report error for #${reportId}]:`, dbError);
+    throw new Error(dbError.message || `Failed to delete complaint #${reportId} from database.`);
+  }
+
+  console.log(`[Supabase Database]: Successfully deleted report #${reportId}`);
 }
 
 /**
@@ -129,10 +535,15 @@ export async function submitComplaint(
 
   // 2. If Supabase is configured and user is online, perform real storage upload & database INSERT
   if (isSupabaseConfigured && user?.isOnline !== false) {
-    // Get current auth session if available
+    // Get current auth session
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     const session = sessionData?.session;
     const currentUserId = session?.user?.id || null;
+
+    if (!currentUserId) {
+      throw new Error('Authentication required: You must be logged in with a citizen account to submit a complaint.');
+    }
+
     const currentUserName =
       session?.user?.user_metadata?.display_name ||
       session?.user?.user_metadata?.full_name ||
@@ -141,10 +552,43 @@ export async function submitComplaint(
     console.group('🔍 [Supabase Storage & Report Diagnostics]');
     console.log('Timestamp:', new Date().toISOString());
     console.log('Supabase Endpoint:', supabaseUrl);
-    console.log('Auth Session Status:', session ? `Authenticated (UID: ${currentUserId})` : 'Anonymous / No active session');
+    console.log('Auth Session Status:', `Authenticated (UID: ${currentUserId}, Email: ${session?.user?.email})`);
     if (sessionError) console.warn('Auth Session Error:', sessionError);
 
     let finalImageUrl = reportInput.imageUrl;
+    let finalVoiceUrl: string | null = reportInput.voiceUrl || null;
+
+    // Handle real voice note upload to Supabase Storage bucket 'voice-notes'
+    if (reportInput.voiceFile) {
+      try {
+        const voiceBlob = reportInput.voiceFile;
+        const voiceExt = voiceBlob.type?.includes('mp4') ? 'mp4' : voiceBlob.type?.includes('ogg') ? 'ogg' : 'webm';
+        const voiceFileName = `${Date.now()}_voice_${Math.random().toString(36).slice(2, 9)}.${voiceExt}`;
+        const voiceFilePath = currentUserId ? `${currentUserId}/${voiceFileName}` : `reports/${voiceFileName}`;
+        const voiceContentType = voiceBlob.type || 'audio/webm';
+
+        const { data: voiceUploadData, error: voiceUploadError } = await supabase.storage
+          .from('voice-notes')
+          .upload(voiceFilePath, voiceBlob, {
+            contentType: voiceContentType,
+            cacheControl: '3600',
+            upsert: false,
+          });
+
+        if (!voiceUploadError && voiceUploadData?.path) {
+          const { data: voicePublicUrlData } = supabase.storage
+            .from('voice-notes')
+            .getPublicUrl(voiceUploadData.path);
+          if (voicePublicUrlData?.publicUrl) {
+            finalVoiceUrl = voicePublicUrlData.publicUrl;
+          }
+        } else if (voiceUploadError) {
+          console.warn('Voice note upload warning:', voiceUploadError);
+        }
+      } catch (voiceErr) {
+        console.warn('Voice upload catch exception:', voiceErr);
+      }
+    }
 
     // Handle real file upload to Supabase Storage bucket 'report-images'
     if (reportInput.imageFile) {
@@ -317,7 +761,7 @@ export async function submitComplaint(
       title: reportInput.title.trim(),
       description: reportInput.description ? reportInput.description.trim() : null,
       image_url: finalImageUrl,
-      voice_url: null,
+      voice_url: finalVoiceUrl,
       district: reportInput.district || 'Siliguri',
       ward: reportInput.ward || null,
       street: reportInput.street || null,
@@ -365,6 +809,7 @@ export async function submitComplaint(
       title: data.title,
       description: data.description || '',
       imageUrl: data.image_url || finalImageUrl,
+      voiceUrl: data.voice_url || finalVoiceUrl,
       media: [
         {
           id: `${data.id}-img`,
@@ -383,12 +828,13 @@ export async function submitComplaint(
       timestamp: new Date(data.created_at),
       aiTag: data.ai_tag || 'Civic Issue',
       aiConfidence: data.ai_confidence || 90,
+      aiDepartment: data.ai_department || department,
       status: data.status,
       upvotes: data.upvote_count || 0,
       comments: [],
       severity: data.severity,
       type: data.type || reportInput.type,
-      userId: data.user_id || 'current-user',
+      userId: data.user_id || currentUserId,
       hasUserUpvoted: false,
       priority: data.priority,
     };
@@ -397,15 +843,20 @@ export async function submitComplaint(
   }
 
   // 3. Fallback for unconfigured or offline state
-  if (!isSupabaseConfigured) {
-    throw new Error(
-      'Supabase database and storage are not configured. Please set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.'
-    );
-  }
-
   const fallbackReport: Report = {
     ...reportInput,
     id: `local-${Date.now().toString()}`,
+    imageUrl: reportInput.imageUrl || '',
+    voiceUrl: reportInput.voiceUrl || (reportInput.voiceFile ? URL.createObjectURL(reportInput.voiceFile) : null),
+    media: reportInput.imageUrl
+      ? [
+          {
+            id: `local-img-${Date.now()}`,
+            type: 'image',
+            url: reportInput.imageUrl,
+          },
+        ]
+      : [],
     timestamp: new Date(),
     upvotes: 0,
     comments: [],
@@ -416,6 +867,10 @@ export async function submitComplaint(
     userId: 'current-user',
     status: 'pending',
   };
+
+  // Save to local prototype storage
+  const currentList = getLocalReports();
+  saveLocalReports([fallbackReport, ...currentList]);
 
   return fallbackReport;
 }

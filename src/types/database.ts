@@ -31,7 +31,7 @@ export type Database = {
           ai_tag: string | null;
           ai_confidence: number | null;
           ai_department: string | null;
-          status: 'pending' | 'acknowledged' | 'submitted' | 'resolved';
+          status: 'pending' | 'acknowledged' | 'submitted' | 'in_progress' | 'resolved';
           type: string | null;
           priority: 'high' | 'medium' | 'low';
           severity: number;
@@ -56,7 +56,7 @@ export type Database = {
           ai_tag?: string | null;
           ai_confidence?: number | null;
           ai_department?: string | null;
-          status?: 'pending' | 'acknowledged' | 'submitted' | 'resolved';
+          status?: 'pending' | 'acknowledged' | 'submitted' | 'in_progress' | 'resolved';
           type?: string | null;
           priority?: 'high' | 'medium' | 'low';
           severity?: number;
@@ -81,7 +81,7 @@ export type Database = {
           ai_tag?: string | null;
           ai_confidence?: number | null;
           ai_department?: string | null;
-          status?: 'pending' | 'acknowledged' | 'submitted' | 'resolved';
+          status?: 'pending' | 'acknowledged' | 'submitted' | 'in_progress' | 'resolved';
           type?: string | null;
           priority?: 'high' | 'medium' | 'low';
           severity?: number;
@@ -145,6 +145,7 @@ export type Database = {
           district: string;
           language: 'english' | 'hindi' | 'bengali' | 'santhali' | 'nagpuri';
           total_reports: number;
+          role?: 'citizen' | 'admin' | 'authority';
           created_at: string;
           updated_at: string;
         };
@@ -154,6 +155,7 @@ export type Database = {
           district?: string;
           language?: 'english' | 'hindi' | 'bengali' | 'santhali' | 'nagpuri';
           total_reports?: number;
+          role?: 'citizen' | 'admin' | 'authority';
           created_at?: string;
           updated_at?: string;
         };
@@ -162,6 +164,7 @@ export type Database = {
           district?: string;
           language?: 'english' | 'hindi' | 'bengali' | 'santhali' | 'nagpuri';
           total_reports?: number;
+          role?: 'citizen' | 'admin' | 'authority';
           updated_at?: string;
         };
         Relationships: [];

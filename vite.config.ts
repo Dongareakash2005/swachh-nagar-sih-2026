@@ -1,8 +1,70 @@
 
-  import { defineConfig } from 'vite';
+  import { defineConfig, Plugin } from 'vite';
   import react from '@vitejs/plugin-react-swc';
   import path from 'path';
   import fs from 'fs';
+  import { classifyCivicComplaint } from './server/aiService';
+
+  function viteAiApiPlugin(): Plugin {
+    return {
+      name: 'vite-ai-api-plugin',
+      configureServer(server) {
+        server.middlewares.use('/api/ai/classify', async (req, res) => {
+          if (req.method !== 'POST') {
+            res.statusCode = 405;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: 'Method Not Allowed' }));
+            return;
+          }
+
+          let bodyStr = '';
+          req.on('data', (chunk) => {
+            bodyStr += chunk;
+          });
+
+          req.on('end', async () => {
+            try {
+              const body = bodyStr ? JSON.parse(bodyStr) : {};
+              const { text, district, ward, language } = body;
+              if (!text || typeof text !== 'string' || text.trim().length === 0) {
+                res.statusCode = 400;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(
+                  JSON.stringify({
+                    error: 'Complaint text is required for AI classification.',
+                  })
+                );
+                return;
+              }
+
+              const result = await classifyCivicComplaint({
+                text,
+                district,
+                ward,
+                language,
+              });
+
+              res.statusCode = 200;
+              res.setHeader('Content-Type', 'application/json');
+              res.end(JSON.stringify(result));
+            } catch (err: any) {
+              console.error('[Vite AI Server Middleware Error]:', err);
+              const statusCode = err.message?.includes('GEMINI_API_KEY') ? 503 : 500;
+              res.statusCode = statusCode;
+              res.setHeader('Content-Type', 'application/json');
+              res.end(
+                JSON.stringify({
+                  error:
+                    err.message ||
+                    'An error occurred while analyzing the complaint with AI.',
+                })
+              );
+            }
+          });
+        });
+      },
+    };
+  }
 
   function getEnvCredentials() {
     let url = process.env.VITE_SUPABASE_URL || '';
@@ -43,7 +105,7 @@
     const { url: supabaseUrl, key: supabaseAnonKey } = getEnvCredentials();
 
     return {
-      plugins: [react()],
+      plugins: [react(), viteAiApiPlugin()],
       define: {
         'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(supabaseUrl),
         'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(supabaseAnonKey),

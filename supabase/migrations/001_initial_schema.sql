@@ -24,8 +24,8 @@ CREATE TABLE IF NOT EXISTS public.reports (
   ai_tag        TEXT,                          -- AI classified issue label
   ai_confidence INTEGER       DEFAULT 0,       -- 0-99 confidence score
   ai_department TEXT,                          -- Suggested routing department
-  status        TEXT          DEFAULT 'pending'
-                CHECK (status IN ('pending', 'acknowledged', 'submitted', 'resolved')),
+  status        TEXT          DEFAULT 'submitted'
+                CHECK (status IN ('pending', 'acknowledged', 'submitted', 'in_progress', 'resolved')),
   type          TEXT          DEFAULT 'other', -- road|garbage|water|streetlight|drainage|other
   priority      TEXT          DEFAULT 'medium'
                 CHECK (priority IN ('high', 'medium', 'low')),

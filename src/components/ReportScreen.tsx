@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Camera, MapPin, Clock, Mic, X, Brain, AlertTriangle, Loader2, Languages } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Camera, MapPin, Clock, Mic, X, Brain, AlertTriangle, Loader2, Languages, RefreshCw } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
@@ -10,11 +10,13 @@ import { motion } from 'motion/react';
 import { Report, User } from '../App';
 import { translations, languageOptions } from './translations';
 import { ImageWithFallback } from './figma/ImageWithFallback';
-import { analyzeImage, AIAnalysisResult } from '../utils/aiClassification';
+import { classifyComplaintWithAi, AIAnalysisResult } from '../utils/aiClassification';
 import { VoiceRecorder } from './VoiceRecorder';
 
 export interface ReportSubmitPayload extends Omit<Report, 'id' | 'timestamp' | 'upvotes' | 'comments' | 'distance' | 'hasUserUpvoted'> {
   imageFile?: File | null;
+  voiceFile?: File | Blob | null;
+  aiDepartment?: string;
 }
 
 interface ReportScreenProps {
@@ -40,9 +42,14 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
   const [severity, setSeverity] = useState<number[]>([5]);
   const [description, setDescription] = useState<string>('');
   const [hasVoiceNote, setHasVoiceNote] = useState(false);
+  const [recordedVoiceBlob, setRecordedVoiceBlob] = useState<Blob | null>(null);
   const [aiAnalysis, setAiAnalysis] = useState<AIAnalysisResult | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const lastAnalyzedTextRef = useRef<string>('');
+  const debounceTimerRef = useRef<any>(null);
 
   // Complaint language state
   const [complaintLanguage, setComplaintLanguage] = useState<string>(user.language || 'english');
@@ -60,24 +67,60 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
     };
   }, [capturedPhoto]);
 
-  // Trigger AI analysis when photo and description are available
-  useEffect(() => {
-    if (capturedPhoto && description.length > 3) {
-      setIsAnalyzing(true);
-      // Simulate AI processing delay
-      setTimeout(() => {
-        const analysis = analyzeImage(capturedPhoto, description, {
-          district: user.district,
-          ward: `Ward ${Math.floor(Math.random() * 20) + 1}`,
-          coordinates: user.coordinates
-        });
-        setAiAnalysis(analysis);
-        setIssueType(analysis.primaryIssue.toLowerCase());
-        setSeverity([analysis.severity]);
-        setIsAnalyzing(false);
-      }, 1500);
+  // Real AI analysis trigger
+  const runAiAnalysis = useCallback(async (textToAnalyze: string) => {
+    const cleanText = textToAnalyze.trim();
+    if (cleanText.length < 5) return;
+    if (cleanText === lastAnalyzedTextRef.current && aiAnalysis) return;
+
+    setIsAnalyzing(true);
+    setAiError(null);
+
+    try {
+      const activeLang = isOtherComplaintLang ? (customComplaintLanguage || 'others') : complaintLanguage;
+      const result = await classifyComplaintWithAi(cleanText, {
+        district: user.district,
+        ward: 'General',
+        language: activeLang,
+      });
+
+      lastAnalyzedTextRef.current = cleanText;
+      setAiAnalysis(result);
+      if (result.type) {
+        setIssueType(result.type);
+      }
+      if (result.severity) {
+        setSeverity([result.severity]);
+      }
+      setAiError(null);
+    } catch (err: any) {
+      console.error('Real AI Classification error:', err);
+      setAiError(err.message || 'AI analysis could not complete. Please try again.');
+      // Do NOT set simulated or fake aiAnalysis on error
+    } finally {
+      setIsAnalyzing(false);
     }
-  }, [capturedPhoto, description, user]);
+  }, [aiAnalysis, complaintLanguage, customComplaintLanguage, isOtherComplaintLang, user.district]);
+
+  // Trigger debounced real AI analysis whenever description changes
+  useEffect(() => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    const trimmed = description.trim();
+    if (trimmed.length >= 8 && trimmed !== lastAnalyzedTextRef.current) {
+      debounceTimerRef.current = setTimeout(() => {
+        runAiAnalysis(trimmed);
+      }, 1000);
+    }
+
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, [description, runAiAnalysis]);
 
   // Handle actual user image selection or camera capture
   const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -119,7 +162,7 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
     
     const newReport: ReportSubmitPayload = {
       title: aiAnalysis?.primaryIssue 
-        ? `${aiAnalysis.primaryIssue} issue detected` 
+        ? `${aiAnalysis.primaryIssue}` 
         : `${selectedIssueType?.aiTag || 'Civic issue'} reported`,
       description: description || `${selectedIssueType?.aiTag || 'Civic'} issue reported via Swachh Nagar`,
       imageUrl: capturedPhoto,
@@ -130,14 +173,16 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
         lat: user.coordinates.lat + (Math.random() - 0.5) * 0.01,
         lng: user.coordinates.lng + (Math.random() - 0.5) * 0.01
       },
-      aiTag: aiAnalysis?.primaryIssue || selectedIssueType?.aiTag || 'Unknown',
-      aiConfidence: aiAnalysis?.confidence || Math.floor(Math.random() * 15) + 85,
+      aiTag: aiAnalysis?.category || aiAnalysis?.primaryIssue || selectedIssueType?.aiTag || 'Civic Issue',
+      aiConfidence: aiAnalysis?.confidence ?? 90,
+      aiDepartment: aiAnalysis?.suggestedDepartment,
       status: 'pending' as const,
       severity: aiAnalysis?.severity || severity[0],
-      type: issueType,
+      type: aiAnalysis?.type || issueType,
       userId: 'current-user',
       priority: (aiAnalysis?.priority === 'critical' ? 'high' : aiAnalysis?.priority) || (severity[0] >= 7 ? 'high' : severity[0] >= 4 ? 'medium' : 'low'),
-      imageFile: selectedImageFile
+      imageFile: selectedImageFile,
+      voiceFile: hasVoiceNote ? recordedVoiceBlob : null
     };
 
     setIsSubmitting(true);
@@ -216,135 +261,25 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
           </div>
         </div>
 
-        {/* AI Analysis Section */}
-        {(aiAnalysis || isAnalyzing) && (
-          <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg p-4 border border-blue-200">
-            <div className="flex items-center gap-2 mb-3">
-              <Brain className="w-5 h-5 text-blue-600" />
-              <h3 className="font-medium text-blue-900">AI Analysis</h3>
-              {isAnalyzing && (
-                <div className="animate-pulse text-sm text-blue-600">Processing...</div>
-              )}
-            </div>
-            
-            {isAnalyzing ? (
-              <div className="space-y-2">
-                <div className="animate-pulse bg-blue-200 h-4 rounded w-3/4"></div>
-                <div className="animate-pulse bg-blue-200 h-4 rounded w-1/2"></div>
-                <div className="animate-pulse bg-blue-200 h-4 rounded w-2/3"></div>
-              </div>
-            ) : aiAnalysis && (
-              <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <Badge 
-                    className={`text-xs ${
-                      aiAnalysis.priority === 'critical' ? 'bg-red-100 text-red-800' :
-                      aiAnalysis.priority === 'high' ? 'bg-orange-100 text-orange-800' :
-                      aiAnalysis.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                      'bg-green-100 text-green-800'
-                    }`}
-                  >
-                    {aiAnalysis.priority.toUpperCase()} PRIORITY
-                  </Badge>
-                  <span className="text-sm text-gray-600">
-                    {aiAnalysis.confidence}% confidence
-                  </span>
-                </div>
-                
-                <div className="text-sm space-y-1">
-                  <p><strong>Detected:</strong> {aiAnalysis.primaryIssue}</p>
-                  <p><strong>Department:</strong> {aiAnalysis.suggestedDepartment}</p>
-                  <p><strong>Est. Resolution:</strong> {aiAnalysis.estimatedResolutionTime}</p>
-                </div>
-                
-                {aiAnalysis.riskFactors.length > 0 && (
-                  <div className="flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 text-orange-500 mt-0.5 flex-shrink-0" />
-                    <div className="text-sm">
-                      <strong>Risk Factors:</strong>
-                      <ul className="text-gray-600 mt-1">
-                        {aiAnalysis.riskFactors.map((risk, index) => (
-                          <li key={index}>• {risk}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                )}
-                
-                {aiAnalysis.keywords.length > 0 && (
-                  <div className="flex flex-wrap gap-1">
-                    {aiAnalysis.keywords.map((keyword, index) => (
-                      <Badge key={index} variant="secondary" className="text-xs">
-                        {keyword}
-                      </Badge>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Auto-filled Location & Time */}
-        <div className="bg-gray-50 rounded-lg p-4 space-y-2">
-          <div className="flex items-center gap-2 text-sm">
-            <MapPin className="w-4 h-4 text-gray-500" />
-            <span className="text-gray-700">{t.location}:</span>
-            <span>{user.district}, {user.coordinates.lat.toFixed(4)}, {user.coordinates.lng.toFixed(4)}</span>
-          </div>
-          <div className="flex items-center gap-2 text-sm">
-            <Clock className="w-4 h-4 text-gray-500" />
-            <span className="text-gray-700">Time:</span>
-            <span>{date} {time}</span>
-          </div>
-        </div>
-
-        {/* Issue Type */}
-        <div>
-          <label className="block text-sm mb-2">{t.issueType} *</label>
-          <Select value={issueType} onValueChange={setIssueType}>
-            <SelectTrigger>
-              <SelectValue placeholder={`${t.issueType}...`} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="road">{t.road}</SelectItem>
-              <SelectItem value="garbage">{t.garbage}</SelectItem>
-              <SelectItem value="water">{t.water}</SelectItem>
-              <SelectItem value="streetlight">{t.streetlight}</SelectItem>
-              <SelectItem value="drainage">Drainage</SelectItem>
-              <SelectItem value="other">{t.other}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Severity Slider */}
-        <div>
-          <label className="block text-sm mb-2">
-            {t.severity}: {severity[0]}/10
-          </label>
-          <Slider
-            value={severity}
-            onValueChange={setSeverity}
-            max={10}
-            min={1}
-            step={1}
-            className="w-full"
-          />
-          <div className="flex justify-between text-xs text-gray-500 mt-1">
-            <span>Low</span>
-            <span>High</span>
-          </div>
-        </div>
-
         {/* Description */}
         <div>
-          <label className="block text-sm mb-2">
-            {t.description} {!aiAnalysis && capturedPhoto && (
-              <span className="text-blue-600 text-xs">• Add description for AI analysis</span>
+          <div className="flex items-center justify-between mb-2">
+            <label className="block text-sm font-medium">
+              {t.description} *
+            </label>
+            {description.trim().length >= 5 && !isAnalyzing && (
+              <button
+                type="button"
+                onClick={() => runAiAnalysis(description)}
+                className="text-xs text-blue-600 hover:text-blue-800 flex items-center gap-1 font-medium"
+              >
+                <RefreshCw className="w-3 h-3" />
+                {aiAnalysis ? 'Re-analyze' : 'Analyze with AI'}
+              </button>
             )}
-          </label>
+          </div>
           <Textarea
-            placeholder={`${t.description}...`}
+            placeholder={`${t.description}... (e.g., There is a huge pothole on the main road and water is collecting there)`}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={3}
@@ -408,9 +343,200 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
             {t.recordVoiceNote} ({t.optional})
           </label>
           <VoiceRecorder 
-            onRecordingComplete={setHasVoiceNote}
+            onRecordingComplete={(hasRec, audioBlob, finalTranscript) => {
+              setHasVoiceNote(hasRec);
+              setRecordedVoiceBlob(audioBlob || null);
+              if (finalTranscript && finalTranscript.trim()) {
+                const cleanTrans = finalTranscript.trim();
+                setDescription(prev => {
+                  const cleanPrev = prev.trim();
+                  if (!cleanPrev) return cleanTrans;
+                  if (cleanPrev.includes(cleanTrans)) return cleanPrev;
+                  return `${cleanPrev}\n${cleanTrans}`;
+                });
+                // Trigger real AI analysis immediately upon voice transcription
+                runAiAnalysis(cleanTrans);
+              }
+            }}
+            onTranscriptUpdate={(liveTranscript) => {
+              if (liveTranscript && liveTranscript.trim()) {
+                setDescription(prev => {
+                  const cleanTrans = liveTranscript.trim();
+                  if (!prev.trim()) {
+                    return cleanTrans;
+                  }
+                  return prev;
+                });
+              }
+            }}
             language={isOtherComplaintLang ? (customComplaintLanguage || 'others') : complaintLanguage}
           />
+        </div>
+
+        {/* AI Analysis Section */}
+        {(aiAnalysis || isAnalyzing || aiError) && (
+          <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg p-4 border border-blue-200 shadow-sm">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Brain className="w-5 h-5 text-blue-600" />
+                <h3 className="font-semibold text-blue-900 text-sm">AI Classification</h3>
+              </div>
+              {isAnalyzing && (
+                <div className="flex items-center gap-1.5 text-xs text-blue-600 font-medium">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Analyzing complaint...</span>
+                </div>
+              )}
+            </div>
+
+            {/* Error state */}
+            {aiError && !isAnalyzing && (
+              <div className="bg-red-50 border border-red-200 rounded p-3 text-xs text-red-700 space-y-2">
+                <div className="flex items-start gap-1.5">
+                  <AlertTriangle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-semibold">AI Analysis Error:</span> {aiError}
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="text-xs h-7 border-red-300 text-red-800 hover:bg-red-100"
+                  onClick={() => runAiAnalysis(description)}
+                >
+                  <RefreshCw className="w-3 h-3 mr-1" /> Retry AI Analysis
+                </Button>
+              </div>
+            )}
+            
+            {isAnalyzing ? (
+              <div className="space-y-2.5 py-1">
+                <div className="flex items-center gap-2">
+                  <div className="animate-pulse bg-blue-200 h-4 rounded w-1/3"></div>
+                  <div className="animate-pulse bg-blue-200 h-4 rounded w-1/4"></div>
+                </div>
+                <div className="animate-pulse bg-blue-200 h-4 rounded w-3/4"></div>
+                <div className="animate-pulse bg-blue-200 h-4 rounded w-1/2"></div>
+                <p className="text-xs text-blue-700 font-medium">Analyzing complaint with real AI model...</p>
+              </div>
+            ) : aiAnalysis && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Badge 
+                    className={`text-xs font-semibold px-2.5 py-0.5 ${
+                      aiAnalysis.priority === 'critical' || aiAnalysis.priority === 'high' ? 'bg-red-100 text-red-800 border-red-200' :
+                      aiAnalysis.priority === 'medium' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
+                      'bg-green-100 text-green-800 border-green-200'
+                    }`}
+                  >
+                    {aiAnalysis.priority.toUpperCase()} PRIORITY
+                  </Badge>
+                  <span className="text-xs font-medium text-blue-800 bg-blue-100/80 px-2 py-0.5 rounded">
+                    Confidence: {aiAnalysis.confidence}%
+                  </span>
+                </div>
+                
+                <div className="text-sm space-y-1.5 bg-white/70 rounded p-3 border border-blue-100">
+                  <div className="flex items-start justify-between">
+                    <span className="text-xs text-gray-500 font-medium">Category:</span>
+                    <span className="text-xs font-semibold text-gray-900 text-right">{aiAnalysis.category}</span>
+                  </div>
+                  <div className="flex items-start justify-between">
+                    <span className="text-xs text-gray-500 font-medium">Department:</span>
+                    <span className="text-xs font-semibold text-blue-900 text-right">{aiAnalysis.suggestedDepartment}</span>
+                  </div>
+                  <div className="flex items-start justify-between">
+                    <span className="text-xs text-gray-500 font-medium">Priority:</span>
+                    <span className="text-xs font-semibold text-gray-900 text-right capitalize">{aiAnalysis.priority}</span>
+                  </div>
+                  <div className="flex items-start justify-between">
+                    <span className="text-xs text-gray-500 font-medium">Severity:</span>
+                    <span className="text-xs font-semibold text-orange-700 text-right">{aiAnalysis.severity}/10</span>
+                  </div>
+                  <div className="flex items-start justify-between">
+                    <span className="text-xs text-gray-500 font-medium">Confidence:</span>
+                    <span className="text-xs font-semibold text-green-700 text-right">{aiAnalysis.confidence}%</span>
+                  </div>
+                </div>
+                
+                {aiAnalysis.riskFactors.length > 0 && (
+                  <div className="flex items-start gap-2 bg-amber-50/70 p-2.5 rounded border border-amber-200/60">
+                    <AlertTriangle className="w-4 h-4 text-orange-500 mt-0.5 flex-shrink-0" />
+                    <div className="text-xs">
+                      <strong className="text-amber-900">Identified Risk Factors:</strong>
+                      <ul className="text-amber-800 mt-1 space-y-0.5">
+                        {aiAnalysis.riskFactors.map((risk, index) => (
+                          <li key={index}>• {risk}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                )}
+                
+                {aiAnalysis.keywords.length > 0 && (
+                  <div className="flex flex-wrap gap-1 pt-1">
+                    {aiAnalysis.keywords.map((keyword, index) => (
+                      <Badge key={index} variant="secondary" className="text-[10px] px-1.5 py-0 bg-white/80 border">
+                        {keyword}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Auto-filled Location & Time */}
+        <div className="bg-gray-50 rounded-lg p-4 space-y-2">
+          <div className="flex items-center gap-2 text-sm">
+            <MapPin className="w-4 h-4 text-gray-500" />
+            <span className="text-gray-700">{t.location}:</span>
+            <span>{user.district}, {user.coordinates.lat.toFixed(4)}, {user.coordinates.lng.toFixed(4)}</span>
+          </div>
+          <div className="flex items-center gap-2 text-sm">
+            <Clock className="w-4 h-4 text-gray-500" />
+            <span className="text-gray-700">Time:</span>
+            <span>{date} {time}</span>
+          </div>
+        </div>
+
+        {/* Issue Type */}
+        <div>
+          <label className="block text-sm mb-2">{t.issueType} *</label>
+          <Select value={issueType} onValueChange={setIssueType}>
+            <SelectTrigger>
+              <SelectValue placeholder={`${t.issueType}...`} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="road">{t.road}</SelectItem>
+              <SelectItem value="garbage">{t.garbage}</SelectItem>
+              <SelectItem value="water">{t.water}</SelectItem>
+              <SelectItem value="streetlight">{t.streetlight}</SelectItem>
+              <SelectItem value="drainage">Drainage</SelectItem>
+              <SelectItem value="other">{t.other}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Severity Slider */}
+        <div>
+          <label className="block text-sm mb-2">
+            {t.severity}: {severity[0]}/10
+          </label>
+          <Slider
+            value={severity}
+            onValueChange={setSeverity}
+            max={10}
+            min={1}
+            step={1}
+            className="w-full"
+          />
+          <div className="flex justify-between text-xs text-gray-500 mt-1">
+            <span>Low</span>
+            <span>High</span>
+          </div>
         </div>
 
         {/* Submit Button */}

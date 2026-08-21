@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Settings, Globe, Wifi, WifiOff, Plus, User, MapPin, Calendar, Award, TrendingUp, Languages, Clock, Star, Download, RotateCcw, Check } from 'lucide-react';
+import { Settings, Globe, Wifi, WifiOff, Plus, User, MapPin, Calendar, Award, TrendingUp, Languages, Clock, Star, Download, RotateCcw, Check, LogOut, ShieldCheck, Mail, Key } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -20,6 +20,9 @@ interface ProfileScreenProps {
   onLanguageChange: (language: Language, customLanguage?: string) => void;
   onToggleOnline: () => void;
   onReportAgain: () => void;
+  onReportSelect?: (report: Report) => void;
+  onLogout?: () => void;
+  onOpenAdmin?: () => void;
 }
 
 export function ProfileScreen({ 
@@ -27,7 +30,10 @@ export function ProfileScreen({
   user, 
   onLanguageChange, 
   onToggleOnline,
-  onReportAgain 
+  onReportAgain,
+  onReportSelect,
+  onLogout,
+  onOpenAdmin 
 }: ProfileScreenProps) {
   const [showCustomLanguagePrompt, setShowCustomLanguagePrompt] = useState(user.language === 'others');
   const [customLangInput, setCustomLangInput] = useState(user.customLanguage || '');
@@ -102,10 +108,12 @@ export function ProfileScreen({
     onReportAgain();
   };
 
-  // Derive user reports from actual reports prop
+  // Derive user reports from actual reports prop linked to authenticated user id
   const userReports = reports.filter(
-    (r) => r.userId === 'current-user' || !r.userId || r.district === user.district
+    (r) => (user.id && r.userId === user.id) || (!user.id && r.userId === 'current-user')
   );
+
+  const userName = user.displayName || (user.email ? user.email.split('@')[0] : 'Citizen');
 
   return (
     <div className="min-h-screen bg-background">
@@ -118,21 +126,31 @@ export function ProfileScreen({
 
       <div className="p-4 space-y-6">
         {/* User Info */}
-        <div className="bg-white rounded-lg border p-4">
+        <div className="bg-white rounded-lg border p-4 shadow-sm">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center">
-              <User className="w-6 h-6 text-white" />
+            <div className="w-12 h-12 bg-primary rounded-full flex items-center justify-center text-white font-bold text-lg">
+              {userName.charAt(0).toUpperCase()}
             </div>
-            <div>
-              <h2 className="font-medium">Demo User</h2>
-              <p className="text-sm text-muted-foreground">📍 {user.district}</p>
+            <div className="flex-1 min-w-0">
+              <h2 className="font-medium text-gray-900 truncate">{userName}</h2>
+              {user.email && (
+                <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+              )}
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-xs text-muted-foreground">📍 {user.district}</span>
+                {user.id && (
+                  <Badge variant="outline" className="text-[10px] py-0 px-1 font-mono text-gray-500">
+                    ID: {user.id.slice(0, 8)}...
+                  </Badge>
+                )}
+              </div>
             </div>
           </div>
           
-          <div className="grid grid-cols-3 gap-4 text-center">
+          <div className="grid grid-cols-3 gap-4 text-center border-t pt-3">
             <div>
               <p className="text-lg font-medium">{userReports.length}</p>
-              <p className="text-xs text-muted-foreground">Reports</p>
+              <p className="text-xs text-muted-foreground">My Reports</p>
             </div>
             <div>
               <p className="text-lg font-medium">{userReports.reduce((sum, report) => sum + report.upvotes, 0)}</p>
@@ -251,6 +269,70 @@ export function ProfileScreen({
                 </div>
               </div>
             </div>
+
+            {/* Account & Session Management */}
+            <div className="bg-white rounded-lg border p-4 space-y-3">
+              <h3 className="font-medium flex items-center gap-2 text-sm text-gray-900">
+                <ShieldCheck className="w-4 h-4 text-primary" />
+                Citizen Account
+              </h3>
+
+              <div className="bg-gray-50 rounded-lg p-3 space-y-2 text-xs border">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground flex items-center gap-1.5">
+                    <Mail className="w-3.5 h-3.5" /> Email
+                  </span>
+                  <span className="font-medium text-gray-800 truncate max-w-[180px]">{user.email || 'Citizen Account'}</span>
+                </div>
+                {user.id && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground flex items-center gap-1.5">
+                      <Key className="w-3.5 h-3.5" /> Citizen ID
+                    </span>
+                    <span className="font-mono text-[11px] text-gray-600 truncate max-w-[180px]" title={user.id}>
+                      {user.id}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5" /> Database Role
+                  </span>
+                  <span className={`text-[11px] font-semibold uppercase px-2 py-0.5 rounded ${
+                    user.role === 'admin' || user.role === 'authority' 
+                      ? 'bg-emerald-100 text-emerald-800' 
+                      : 'bg-gray-100 text-gray-700'
+                  }`}>
+                    {user.role || 'citizen'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Authority Admin Portal Button */}
+              {onOpenAdmin && (
+                <Button
+                  variant="default"
+                  className="w-full bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center gap-2 h-9 text-xs font-semibold shadow-sm"
+                  onClick={onOpenAdmin}
+                >
+                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                  {user.role === 'admin' || user.role === 'authority'
+                    ? 'Authority Admin Dashboard' 
+                    : 'Open Authority Admin Portal'}
+                </Button>
+              )}
+
+              {onLogout && (
+                <Button
+                  variant="outline"
+                  className="w-full text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 flex items-center justify-center gap-2 h-9 text-xs font-semibold"
+                  onClick={onLogout}
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  Sign Out of Swachh Nagar
+                </Button>
+              )}
+            </div>
           </TabsContent>
 
           <TabsContent value="reports" className="space-y-4 mt-4">
@@ -262,7 +344,8 @@ export function ProfileScreen({
                 {userReports.map((report) => (
                   <motion.div
                     key={report.id}
-                    className="border rounded-lg p-3 hover:bg-gray-50 cursor-pointer"
+                    className="border rounded-lg p-3 hover:bg-gray-50 cursor-pointer transition-colors"
+                    onClick={() => onReportSelect?.(report)}
                     whileHover={{ y: -1 }}
                     whileTap={{ scale: 0.98 }}
                   >
