@@ -165,7 +165,6 @@ export function HomeScreen({
               className="pl-10 bg-gray-50 border-gray-200"
             />
           </div>
-          <p className='mt-2 text-sm text-red-500'>All the data shown here is hardcoded for the prototype</p>
         </div>
       </div>
 

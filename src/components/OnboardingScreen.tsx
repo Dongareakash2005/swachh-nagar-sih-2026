@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Button } from './ui/button';
+import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { MapPin, Languages, Loader } from 'lucide-react';
-import { translations, Language } from './translations';
+import { MapPin, Languages, Loader, Check } from 'lucide-react';
+import { translations, Language, languageOptions } from './translations';
 
 interface District {
   name: string;
@@ -18,27 +19,22 @@ const westBengalDistricts: District[] = [
   { name: 'Kalimpong', coordinates: { lat: 27.0587, lng: 88.4669 } }
 ];
 
-const languageOptions = [
-  { value: 'english', label: 'English' },
-  { value: 'hindi', label: 'हिन्दी (Hindi)' },
-  { value: 'bengali', label: 'বাংলা (Bengali)' },
-  { value: 'santhali', label: 'ᱥᱟᱱᱛᱟᱲᱤ (Santhali)' },
-  { value: 'nagpuri', label: 'नागपुरी (Nagpuri)' }
-];
-
 interface OnboardingScreenProps {
-  onComplete: (district: string, coordinates: { lat: number; lng: number }, language: Language) => void;
+  onComplete: (district: string, coordinates: { lat: number; lng: number }, language: Language, customLanguage?: string) => void;
   currentLanguage: Language;
-  onLanguageChange: (language: Language) => void;
+  customLanguage?: string;
+  onLanguageChange: (language: Language, customLanguage?: string) => void;
 }
 
-export function OnboardingScreen({ onComplete, currentLanguage, onLanguageChange }: OnboardingScreenProps) {
+export function OnboardingScreen({ onComplete, currentLanguage, customLanguage, onLanguageChange }: OnboardingScreenProps) {
   const [step, setStep] = useState<'language' | 'location'>('language');
   const [locationStep, setLocationStep] = useState<'request' | 'detecting' | 'detected' | 'manual'>('request');
   const [detectedDistrict, setDetectedDistrict] = useState<District | null>(null);
   const [selectedDistrict, setSelectedDistrict] = useState<string>('');
+  const [customLangInput, setCustomLangInput] = useState<string>(customLanguage || '');
+  const [isOthersSelected, setIsOthersSelected] = useState<boolean>(currentLanguage === 'others');
 
-  const t = translations[currentLanguage];
+  const t = translations[currentLanguage] || translations.english;
 
   // Simulate GPS detection for Siliguri
   const simulateGPSDetection = () => {
@@ -52,21 +48,44 @@ export function OnboardingScreen({ onComplete, currentLanguage, onLanguageChange
     }, 1500);
   };
 
-  const handleLanguageSelect = (language: string) => {
-    onLanguageChange(language as Language);
+  const handleLanguageSelect = (language: Language) => {
+    if (language === 'others') {
+      setIsOthersSelected(true);
+      onLanguageChange('others', customLangInput.trim() || 'Others');
+    } else {
+      setIsOthersSelected(false);
+      onLanguageChange(language, undefined);
+    }
+  };
+
+  const handleProceedToLocation = () => {
+    if (isOthersSelected || currentLanguage === 'others') {
+      const chosen = customLangInput.trim() || 'Others';
+      onLanguageChange('others', chosen);
+    }
     setStep('location');
   };
 
   const handleUseDetectedLocation = () => {
     if (detectedDistrict) {
-      onComplete(detectedDistrict.name, detectedDistrict.coordinates, currentLanguage);
+      onComplete(
+        detectedDistrict.name, 
+        detectedDistrict.coordinates, 
+        currentLanguage,
+        currentLanguage === 'others' ? (customLangInput.trim() || 'Others') : undefined
+      );
     }
   };
 
   const handleManualDistrictSelect = () => {
     const district = westBengalDistricts.find(d => d.name === selectedDistrict);
     if (district) {
-      onComplete(district.name, district.coordinates, currentLanguage);
+      onComplete(
+        district.name, 
+        district.coordinates, 
+        currentLanguage,
+        currentLanguage === 'others' ? (customLangInput.trim() || 'Others') : undefined
+      );
     }
   };
 
@@ -96,20 +115,49 @@ export function OnboardingScreen({ onComplete, currentLanguage, onLanguageChange
           {languageOptions.map((option) => (
             <Button
               key={option.value}
-              variant={currentLanguage === option.value ? "default" : "outline"}
-              className="w-full justify-start h-auto py-3"
+              variant={
+                (option.value === 'others' && isOthersSelected) ||
+                (option.value !== 'others' && !isOthersSelected && currentLanguage === option.value)
+                  ? "default" 
+                  : "outline"
+              }
+              className="w-full justify-between h-auto py-3 px-4"
               onClick={() => handleLanguageSelect(option.value)}
             >
-              {option.label}
+              <span>{option.label}</span>
+              {((option.value === 'others' && isOthersSelected) ||
+                (option.value !== 'others' && !isOthersSelected && currentLanguage === option.value)) && (
+                <Check className="w-4 h-4" />
+              )}
             </Button>
           ))}
+
+          {/* When user selects "Others", show language preference prompt */}
+          {isOthersSelected && (
+            <div className="mt-4 p-4 bg-white rounded-lg border border-teal-200 shadow-sm space-y-3">
+              <label className="block text-sm font-medium text-gray-800">
+                Which language do you prefer?
+              </label>
+              <Input
+                type="text"
+                placeholder="Enter your language"
+                value={customLangInput}
+                onChange={(e) => {
+                  setCustomLangInput(e.target.value);
+                  onLanguageChange('others', e.target.value);
+                }}
+                className="w-full bg-background"
+                autoFocus
+              />
+            </div>
+          )}
         </div>
 
         <Button 
           className="mt-8 w-full max-w-sm"
-          onClick={() => setStep('location')}
+          onClick={handleProceedToLocation}
         >
-          {translations[currentLanguage].continue}
+          {translations[currentLanguage]?.continue || translations.english.continue}
         </Button>
       </div>
     );
@@ -188,7 +236,18 @@ export function OnboardingScreen({ onComplete, currentLanguage, onLanguageChange
 
       {/* Language toggle at bottom */}
       <div className="absolute bottom-4 left-4">
-        <Select value={currentLanguage} onValueChange={(value: string) => onLanguageChange(value as Language)}>
+        <Select 
+          value={currentLanguage} 
+          onValueChange={(value: string) => {
+            if (value === 'others') {
+              setIsOthersSelected(true);
+              setStep('language');
+            } else {
+              setIsOthersSelected(false);
+              onLanguageChange(value as Language, undefined);
+            }
+          }}
+        >
           <SelectTrigger className="w-auto">
             <Languages className="w-4 h-4 mr-2" />
             <SelectValue />

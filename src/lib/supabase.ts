@@ -1,5 +1,5 @@
 /**
- * Supabase Client — Swachh Nagar SIH 2025
+ * Supabase Client — Swachh Nagar SIH 2026
  *
  * This module initializes and exports the typed Supabase client.
  * All database, auth, storage, and realtime interactions go through
@@ -19,25 +19,54 @@ import type { Database } from '../types/database';
 // Environment Variables
 // Set these in your .env file (copy from .env.example)
 // ────────────────────────────────────────────────────────────
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL ?? '';
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY ?? '';
+const rawSupabaseUrl =
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SUPABASE_URL) ||
+  (typeof process !== 'undefined' && process.env?.VITE_SUPABASE_URL) ||
+  '';
+
+const rawSupabaseAnonKey =
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SUPABASE_ANON_KEY) ||
+  (typeof process !== 'undefined' && process.env?.VITE_SUPABASE_ANON_KEY) ||
+  '';
+
+const cleanUrl = (rawSupabaseUrl || '')
+  .trim()
+  .replace(/^["']|["']$/g, '')
+  .trim()
+  .replace(/\/+$/, '');
+
+const cleanAnonKey = (rawSupabaseAnonKey || '')
+  .trim()
+  .replace(/^["']|["']$/g, '')
+  .trim();
+
+export const supabaseUrl = cleanUrl
+  ? cleanUrl.startsWith('http://') || cleanUrl.startsWith('https://')
+    ? cleanUrl
+    : `https://${cleanUrl}`
+  : '';
+
+export const supabaseAnonKey = cleanAnonKey;
 
 // ────────────────────────────────────────────────────────────
 // Configuration Check
 // The app continues to work as a prototype if env vars are missing.
 // No crash — just a console warning during development.
 // ────────────────────────────────────────────────────────────
-export const isSupabaseConfigured: boolean = Boolean(supabaseUrl && supabaseAnonKey);
+export const isSupabaseConfigured: boolean = Boolean(
+  supabaseUrl &&
+  supabaseAnonKey &&
+  !supabaseUrl.includes('your-project-ref') &&
+  !supabaseUrl.includes('placeholder') &&
+  !supabaseAnonKey.includes('your-anon-key') &&
+  !supabaseAnonKey.includes('placeholder')
+);
 
 if (!isSupabaseConfigured) {
   console.warn(
-    '\n🟡 [Swachh Nagar] Supabase not configured.\n' +
-    '   The app is running in prototype mode (no persistence).\n' +
-    '   To enable full-stack features:\n' +
-    '   1. Create a project at https://supabase.com\n' +
-    '   2. Copy your URL and anon key\n' +
-    '   3. Create a .env file (see .env.example for the template)\n' +
-    '   4. Restart the dev server\n'
+    '\n🟡 [Swachh Nagar] Supabase project credentials are not configured or still using placeholder values.\n' +
+    `   Current URL: "${supabaseUrl || 'EMPTY'}"\n` +
+    '   To connect real Supabase storage & database, configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Settings/env.\n'
   );
 }
 
@@ -52,7 +81,7 @@ if (!isSupabaseConfigured) {
 // before making real API calls (used in later phases).
 // ────────────────────────────────────────────────────────────
 export const supabase = createClient<Database>(
-  supabaseUrl  || 'https://placeholder.supabase.co',
+  supabaseUrl || 'https://placeholder.supabase.co',
   supabaseAnonKey || 'placeholder-anon-key',
   {
     auth: {
@@ -69,12 +98,6 @@ export const supabase = createClient<Database>(
       params: {
         // Limit realtime events to avoid rate limiting on free tier
         eventsPerSecond: 10,
-      },
-    },
-    global: {
-      headers: {
-        // Custom header for debugging in Supabase logs
-        'x-app-name': 'swachh-nagar-sih2025',
       },
     },
   }

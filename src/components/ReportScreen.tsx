@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Camera, MapPin, Clock, Mic, X, Brain, AlertTriangle } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Camera, MapPin, Clock, Mic, X, Brain, AlertTriangle, Loader2, Languages } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
@@ -8,14 +8,18 @@ import { Slider } from './ui/slider';
 import { Badge } from './ui/badge';
 import { motion } from 'motion/react';
 import { Report, User } from '../App';
-import { translations } from './translations';
+import { translations, languageOptions } from './translations';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import { analyzeImage, AIAnalysisResult } from '../utils/aiClassification';
 import { VoiceRecorder } from './VoiceRecorder';
 
+export interface ReportSubmitPayload extends Omit<Report, 'id' | 'timestamp' | 'upvotes' | 'comments' | 'distance' | 'hasUserUpvoted'> {
+  imageFile?: File | null;
+}
+
 interface ReportScreenProps {
   user: User;
-  onSubmit: (report: Omit<Report, 'id' | 'timestamp' | 'upvotes' | 'comments' | 'distance' | 'hasUserUpvoted'>) => void;
+  onSubmit: (report: ReportSubmitPayload) => Promise<void> | void;
   onCancel: () => void;
 }
 
@@ -30,14 +34,31 @@ const issueTypes = [
 
 export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
   const [capturedPhoto, setCapturedPhoto] = useState<string>('');
+  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [issueType, setIssueType] = useState<string>('');
   const [severity, setSeverity] = useState<number[]>([5]);
   const [description, setDescription] = useState<string>('');
   const [hasVoiceNote, setHasVoiceNote] = useState(false);
   const [aiAnalysis, setAiAnalysis] = useState<AIAnalysisResult | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const t = translations[user.language];
+  // Complaint language state
+  const [complaintLanguage, setComplaintLanguage] = useState<string>(user.language || 'english');
+  const [customComplaintLanguage, setCustomComplaintLanguage] = useState<string>(user.customLanguage || '');
+  const [isOtherComplaintLang, setIsOtherComplaintLang] = useState<boolean>(user.language === 'others');
+
+  const t = translations[user.language] || translations.english;
+
+  // Clean up object URL when component unmounts or capturedPhoto changes
+  useEffect(() => {
+    return () => {
+      if (capturedPhoto && capturedPhoto.startsWith('blob:')) {
+        URL.revokeObjectURL(capturedPhoto);
+      }
+    };
+  }, [capturedPhoto]);
 
   // Trigger AI analysis when photo and description are available
   useEffect(() => {
@@ -58,34 +79,49 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
     }
   }, [capturedPhoto, description, user]);
 
-  // Simulate camera capture
-  const handleCameraCapture = () => {
-    // Simulate photo capture with a random Unsplash image
-    const photoUrls = [
-      'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400',
-      'https://images.unsplash.com/photo-1609771405106-23d93a049d8b?w=400',
-      'https://images.unsplash.com/photo-1518709268805-4e9042af2176?w=400',
-      'https://images.unsplash.com/photo-1584464491033-06628f3a6b7b?w=400',
-      'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=400'
-    ];
-    const randomPhoto = photoUrls[Math.floor(Math.random() * photoUrls.length)];
-    setCapturedPhoto(randomPhoto);
+  // Handle actual user image selection or camera capture
+  const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (capturedPhoto && capturedPhoto.startsWith('blob:')) {
+      URL.revokeObjectURL(capturedPhoto);
+    }
+
+    const previewUrl = URL.createObjectURL(file);
+    setSelectedImageFile(file);
+    setCapturedPhoto(previewUrl);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleRemovePhoto = () => {
+    if (capturedPhoto && capturedPhoto.startsWith('blob:')) {
+      URL.revokeObjectURL(capturedPhoto);
+    }
+    setCapturedPhoto('');
+    setSelectedImageFile(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const triggerCameraPicker = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!capturedPhoto || !issueType) {
+    if ((!capturedPhoto && !selectedImageFile) || !issueType || isSubmitting) {
       return;
     }
 
     const selectedIssueType = issueTypes.find(type => type.value === issueType);
     
-    const newReport: Omit<Report, 'id' | 'timestamp' | 'upvotes' | 'comments' | 'distance' | 'hasUserUpvoted'> = {
+    const newReport: ReportSubmitPayload = {
       title: aiAnalysis?.primaryIssue 
         ? `${aiAnalysis.primaryIssue} issue detected` 
-        : `${selectedIssueType?.aiTag} reported`,
-      description: description || `${selectedIssueType?.aiTag} issue reported via Swachh Nagar`,
+        : `${selectedIssueType?.aiTag || 'Civic issue'} reported`,
+      description: description || `${selectedIssueType?.aiTag || 'Civic'} issue reported via Swachh Nagar`,
       imageUrl: capturedPhoto,
       district: user.district,
       ward: `Ward ${Math.floor(Math.random() * 20) + 1}`,
@@ -100,10 +136,16 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
       severity: aiAnalysis?.severity || severity[0],
       type: issueType,
       userId: 'current-user',
-      priority: (aiAnalysis?.priority === 'critical' ? 'high' : aiAnalysis?.priority) || (severity[0] >= 7 ? 'high' : severity[0] >= 4 ? 'medium' : 'low')
+      priority: (aiAnalysis?.priority === 'critical' ? 'high' : aiAnalysis?.priority) || (severity[0] >= 7 ? 'high' : severity[0] >= 4 ? 'medium' : 'low'),
+      imageFile: selectedImageFile
     };
 
-    onSubmit(newReport);
+    setIsSubmitting(true);
+    try {
+      await onSubmit(newReport);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const getCurrentDateTime = () => {
@@ -134,15 +176,24 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
         {/* Camera Section */}
         <div>
           <label className="block text-sm mb-2">{t.capturePhoto} *</label>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={handleImageFileChange}
+          />
           <div className="relative">
             {!capturedPhoto ? (
               <motion.div
                 className="aspect-video bg-gray-100 rounded-lg border-2 border-dashed border-gray-300 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50"
-                onClick={handleCameraCapture}
+                onClick={triggerCameraPicker}
                 whileTap={{ scale: 0.98 }}
               >
                 <Camera className="w-12 h-12 text-gray-400 mb-2" />
                 <p className="text-sm text-gray-500">{t.capturePhoto}</p>
+                <p className="text-xs text-gray-400 mt-1">Tap to capture or upload photo</p>
               </motion.div>
             ) : (
               <div className="relative aspect-video">
@@ -156,7 +207,7 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
                   variant="destructive"
                   size="sm"
                   className="absolute top-2 right-2"
-                  onClick={() => setCapturedPhoto('')}
+                  onClick={handleRemovePhoto}
                 >
                   <X className="w-4 h-4" />
                 </Button>
@@ -300,6 +351,57 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
           />
         </div>
 
+        {/* Complaint Language Selection */}
+        <div className="bg-gray-50/80 rounded-lg p-3 border space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Languages className="w-4 h-4 text-muted-foreground" />
+              <label className="text-sm font-medium text-gray-700">Complaint Language</label>
+            </div>
+            <Select
+              value={isOtherComplaintLang ? 'others' : complaintLanguage}
+              onValueChange={(val) => {
+                if (val === 'others') {
+                  setIsOtherComplaintLang(true);
+                  setComplaintLanguage('others');
+                } else {
+                  setIsOtherComplaintLang(false);
+                  setComplaintLanguage(val);
+                }
+              }}
+            >
+              <SelectTrigger className="w-auto bg-white text-xs h-8">
+                <SelectValue placeholder="Select Language" />
+              </SelectTrigger>
+              <SelectContent>
+                {languageOptions.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.value === 'others' && customComplaintLanguage && isOtherComplaintLang
+                      ? `Others (${customComplaintLanguage})`
+                      : opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* When Others is selected */}
+          {isOtherComplaintLang && (
+            <div className="pt-2 border-t mt-2 space-y-1.5">
+              <label className="block text-xs font-medium text-gray-700">
+                Which language would you like to use?
+              </label>
+              <Input
+                type="text"
+                placeholder="Enter your language"
+                value={customComplaintLanguage}
+                onChange={(e) => setCustomComplaintLanguage(e.target.value)}
+                className="h-8 text-xs bg-white"
+              />
+            </div>
+          )}
+        </div>
+
         {/* Voice Note */}
         <div>
           <label className="block text-sm mb-2">
@@ -307,17 +409,26 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
           </label>
           <VoiceRecorder 
             onRecordingComplete={setHasVoiceNote}
-            language={user.language}
+            language={isOtherComplaintLang ? (customComplaintLanguage || 'others') : complaintLanguage}
           />
         </div>
 
         {/* Submit Button */}
         <Button
           type="submit"
-          className="w-full"
-          disabled={!capturedPhoto || !issueType}
+          className="w-full flex items-center justify-center gap-2"
+          disabled={isSubmitting || !capturedPhoto || !issueType}
         >
-          {user.isOnline ? t.submit : `${t.submit} (${t.savedOffline})`}
+          {isSubmitting ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>Submitting Complaint...</span>
+            </>
+          ) : user.isOnline ? (
+            t.submit
+          ) : (
+            `${t.submit} (${t.savedOffline})`
+          )}
         </Button>
       </form>
     </div>

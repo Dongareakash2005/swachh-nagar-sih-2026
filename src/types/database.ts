@@ -91,6 +91,7 @@ export type Database = {
           user_name?: string | null;
           updated_at?: string;
         };
+        Relationships: [];
       };
 
       // ── comments ─────────────────────────────────────────
@@ -115,6 +116,7 @@ export type Database = {
           author?: string;
           text?: string;
         };
+        Relationships: [];
       };
 
       // ── upvotes ──────────────────────────────────────────
@@ -132,6 +134,7 @@ export type Database = {
           created_at?: string;
         };
         Update: never; // Upvotes are immutable once created
+        Relationships: [];
       };
 
       // ── profiles ─────────────────────────────────────────
@@ -161,6 +164,7 @@ export type Database = {
           total_reports?: number;
           updated_at?: string;
         };
+        Relationships: [];
       };
     };
 

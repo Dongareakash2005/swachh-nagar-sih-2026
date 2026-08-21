@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Settings, Globe, Wifi, WifiOff, Plus, User, MapPin, Calendar, Award, TrendingUp, Languages, Clock, Star, Download, RotateCcw } from 'lucide-react';
+import { Settings, Globe, Wifi, WifiOff, Plus, User, MapPin, Calendar, Award, TrendingUp, Languages, Clock, Star, Download, RotateCcw, Check } from 'lucide-react';
 import { Button } from './ui/button';
+import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Switch } from './ui/switch';
 import { Badge } from './ui/badge';
@@ -9,25 +10,17 @@ import { Separator } from './ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { motion } from 'motion/react';
 import { Report, User as UserType } from '../App';
-import { translations, Language } from './translations';
+import { translations, Language, languageOptions } from './translations';
 import { TechShowcase } from './TechShowcase';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 
 interface ProfileScreenProps {
   reports: Report[];
   user: UserType;
-  onLanguageChange: (language: Language) => void;
+  onLanguageChange: (language: Language, customLanguage?: string) => void;
   onToggleOnline: () => void;
   onReportAgain: () => void;
 }
-
-const languageOptions = [
-  { value: 'english', label: 'English' },
-  { value: 'hindi', label: 'हिन्दी (Hindi)' },
-  { value: 'bengali', label: 'বাংলা (Bengali)' },
-  { value: 'santhali', label: 'ᱥᱟᱱᱛᱟᱲᱤ (Santhali)' },
-  { value: 'nagpuri', label: 'नागपुरी (Nagpuri)' }
-];
 
 export function ProfileScreen({ 
   reports, 
@@ -36,7 +29,10 @@ export function ProfileScreen({
   onToggleOnline,
   onReportAgain 
 }: ProfileScreenProps) {
-  const t = translations[user.language];
+  const [showCustomLanguagePrompt, setShowCustomLanguagePrompt] = useState(user.language === 'others');
+  const [customLangInput, setCustomLangInput] = useState(user.customLanguage || '');
+
+  const t = translations[user.language] || translations.english;
 
   const getStatusColor = (status: Report['status']) => {
     switch (status) {
@@ -106,93 +102,10 @@ export function ProfileScreen({
     onReportAgain();
   };
 
-  // Mock user reports (since we're using hardcoded data)
-  const userReports: Report[] = [
-    {
-      id: '101',
-      title: 'Broken streetlight near bus stop',
-      description: 'Streetlight has been non-functional for 3 days',
-      imageUrl: 'https://i.pinimg.com/736x/c5/30/95/c530952c19fc1c1258fe15a9714562db.jpg?w=400',
-      district: user.district,
-      ward: 'Ward 5',
-      street: 'Main Road',
-      coordinates: user.coordinates,
-      distance: 0.1,
-      timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000),
-      aiTag: 'Streetlight',
-      aiConfidence: 94,
-      status: 'submitted',
-      upvotes: 15,
-      comments: [],
-      severity: 6,
-      type: 'Streetlight',
-      userId: 'current-user',
-      hasUserUpvoted: false
-    },
-    {
-      id: '102',
-      title: 'Garbage overflow in residential area',
-      description: 'Multiple garbage bins overflowing for past week',
-      imageUrl: 'https://i.pinimg.com/736x/5c/7c/6b/5c7c6b139ab69341800be13b9ba038cb.jpg?w=400',
-      district: user.district,
-      ward: 'Ward 8',
-      street: 'Colony Road',
-      coordinates: user.coordinates,
-      distance: 0.5,
-      timestamp: new Date(Date.now() - 72 * 60 * 60 * 1000),
-      aiTag: 'Garbage',
-      aiConfidence: 89,
-      status: 'resolved',
-      upvotes: 8,
-      comments: [],
-      severity: 7,
-      type: 'Garbage',
-      userId: 'current-user',
-      hasUserUpvoted: false
-    },
-    {
-      id: '103',
-      title: 'Pothole on main road',
-      description: 'Large pothole causing traffic issues',
-      imageUrl: 'https://i.pinimg.com/736x/d0/3f/c2/d03fc2fe363172d449e218a84b557508.jpg?w=400',
-      district: user.district,
-      ward: 'Ward 12',
-      street: 'Highway Road',
-      coordinates: user.coordinates,
-      distance: 0.8,
-      timestamp: new Date(Date.now() - 48 * 60 * 60 * 1000),
-      aiTag: 'Road Infrastructure',
-      aiConfidence: 96,
-      status: 'acknowledged',
-      upvotes: 23,
-      comments: [],
-      severity: 8,
-      type: 'Road',
-      userId: 'current-user',
-      hasUserUpvoted: false
-    },
-    {
-      id: '104',
-      title: 'Water supply disruption',
-      description: 'No water supply for 2 days in the area',
-      imageUrl: 'https://i.pinimg.com/736x/5d/d9/86/5dd9865dc83354c74323a381faf3d3e3.jpg?w=400',
-      district: user.district,
-      ward: 'Ward 15',
-      street: 'Residential Complex',
-      coordinates: user.coordinates,
-      distance: 1.2,
-      timestamp: new Date(Date.now() - 96 * 60 * 60 * 1000),
-      aiTag: 'Water Supply',
-      aiConfidence: 92,
-      status: 'resolved',
-      upvotes: 31,
-      comments: [],
-      severity: 9,
-      type: 'Water',
-      userId: 'current-user',
-      hasUserUpvoted: false
-    }
-  ];
+  // Derive user reports from actual reports prop
+  const userReports = reports.filter(
+    (r) => r.userId === 'current-user' || !r.userId || r.district === user.district
+  );
 
   return (
     <div className="min-h-screen bg-background">
@@ -250,23 +163,71 @@ export function ProfileScreen({
               
               <div className="space-y-4">
                 {/* Language Selection */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Languages className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm">{t.language}</span>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Languages className="w-4 h-4 text-muted-foreground" />
+                      <span className="text-sm">{t.language}</span>
+                    </div>
+                    <Select 
+                      value={user.language} 
+                      onValueChange={(value: string) => {
+                        if (value === 'others') {
+                          setShowCustomLanguagePrompt(true);
+                          onLanguageChange('others', customLangInput.trim() || 'Others');
+                        } else {
+                          setShowCustomLanguagePrompt(false);
+                          onLanguageChange(value as Language, undefined);
+                        }
+                      }}
+                    >
+                      <SelectTrigger className="w-auto">
+                        <SelectValue placeholder="Select Language" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {languageOptions.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.value === 'others' && user.customLanguage
+                              ? `Others (${user.customLanguage})`
+                              : option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
-                  <Select value={user.language} onValueChange={(value: string) => onLanguageChange(value as Language)}>
-                    <SelectTrigger className="w-auto">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {languageOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+
+                  {/* When Others is active or selected */}
+                  {(showCustomLanguagePrompt || user.language === 'others') && (
+                    <div className="p-3 bg-muted/50 rounded-lg border space-y-2">
+                      <label className="block text-xs font-medium text-gray-700">
+                        Which language do you prefer?
+                      </label>
+                      <div className="flex gap-2">
+                        <Input
+                          type="text"
+                          placeholder="Enter your language"
+                          value={customLangInput}
+                          onChange={(e) => setCustomLangInput(e.target.value)}
+                          className="h-8 text-xs bg-background"
+                        />
+                        <Button 
+                          size="sm" 
+                          className="h-8 px-3 text-xs"
+                          onClick={() => {
+                            const chosen = customLangInput.trim() || 'Others';
+                            onLanguageChange('others', chosen);
+                          }}
+                        >
+                          Save
+                        </Button>
+                      </div>
+                      {user.customLanguage && (
+                        <p className="text-xs text-muted-foreground">
+                          Current preference: <strong className="text-primary">{user.customLanguage}</strong>
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <Separator />

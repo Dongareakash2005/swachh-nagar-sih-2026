@@ -159,7 +159,7 @@ export function generateInsights(reports: any[]): {
 } {
   const totalReports = reports.length;
   const resolvedReports = reports.filter(r => r.status === 'resolved').length;
-  const resolvedPercentage = Math.floor((resolvedReports / totalReports) * 100);
+  const resolvedPercentage = totalReports > 0 ? Math.round((resolvedReports / totalReports) * 100) : 0;
   
   // Count issue types
   const issueTypeCounts = reports.reduce((acc, report) => {
