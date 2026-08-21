@@ -22,28 +22,28 @@ export function LiveFeed({ isVisible }: LiveFeedProps) {
     {
       id: '1',
       type: 'status_update',
-      message: 'Pothole on Hill Cart Road marked for immediate repair',
+      message: 'Pothole on Katrak Road, Wadala marked for immediate repair',
       timestamp: new Date(),
       priority: 'high'
     },
     {
       id: '2',
       type: 'department_assigned',
-      message: 'PWD team assigned to drainage issue in Siliguri Junction',
+      message: 'MCGM / BMC team assigned to drainage issue near Wadala Station',
       timestamp: new Date(Date.now() - 30000),
       priority: 'medium'
     },
     {
       id: '3',
       type: 'resolved',
-      message: 'Street light at Pradhan Nagar Main Road has been fixed',
+      message: 'Street light at Five Gardens, Matunga / Wadala has been restored',
       timestamp: new Date(Date.now() - 120000),
       priority: 'low'
     },
     {
       id: '4',
       type: 'new_report',
-      message: 'New water supply issue reported in Dagapur area',
+      message: 'New water supply issue reported in Dadar East area',
       timestamp: new Date(Date.now() - 300000),
       priority: 'high'
     }

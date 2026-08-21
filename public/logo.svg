@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500" width="1000" height="500" style="background:#ffffff">
+  <!-- Left temple arm: starts at left frame, arches up-right with hook -->
+  <path d="M 120 180 Q 220 50 480 30 C 520 28 535 80 500 130 C 480 155 450 170 410 185" 
+        fill="none" stroke="#000000" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Right temple arm: extends from right frame back to the right with hook -->
+  <path d="M 645 225 Q 780 140 960 140 C 990 140 1000 180 970 215" 
+        fill="none" stroke="#000000" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Left Round Lens Outer Frame -->
+  <circle cx="210" cy="270" r="140" fill="#ffffff" stroke="#000000" stroke-width="14" />
+
+  <!-- Right Round Lens Outer Frame -->
+  <circle cx="530" cy="270" r="140" fill="#ffffff" stroke="#000000" stroke-width="14" />
+
+  <!-- Tricolor Bridge connecting the two lenses -->
+  <!-- Top stripe: Saffron -->
+  <rect x="350" y="255" width="40" height="10" fill="#FF9933" />
+  <!-- Middle stripe: White with thin border -->
+  <rect x="350" y="265" width="40" height="10" fill="#FFFFFF" stroke="#E5E0D8" stroke-width="0.5" />
+  <!-- Bottom stripe: India Green -->
+  <rect x="350" y="275" width="40" height="10" fill="#138808" />
+
+  <!-- Left Lens Hindi Text: 'स्वच्छ' -->
+  <text x="210" y="295" font-family="'Noto Sans Devanagari', 'Lohit Devanagari', 'FreeSans', 'Mangal', 'Arial Unicode MS', sans-serif" font-size="76" font-weight="600" fill="#000000" text-anchor="middle" letter-spacing="1">स्वच्छ</text>
+
+  <!-- Right Lens Hindi Text: 'भारत' -->
+  <text x="530" y="295" font-family="'Noto Sans Devanagari', 'Lohit Devanagari', 'FreeSans', 'Mangal', 'Arial Unicode MS', sans-serif" font-size="76" font-weight="600" fill="#000000" text-anchor="middle" letter-spacing="1">भारत</text>
+
+  <!-- Tagline underneath: 'एक कदम स्वच्छता की ओर' -->
+  <text x="350" y="470" font-family="'Noto Sans Devanagari', 'Lohit Devanagari', 'FreeSans', 'Mangal', 'Arial Unicode MS', sans-serif" font-size="62" font-weight="600" fill="#000000" text-anchor="middle" letter-spacing="2">एक कदम स्वच्छता की ओर</text>
+</svg>

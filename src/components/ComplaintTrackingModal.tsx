@@ -183,15 +183,15 @@ export function ComplaintTrackingModal({
   const getStatusBadgeStyle = (status: string) => {
     switch (status) {
       case 'resolved':
-        return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+        return 'bg-[#138808] text-white border-[#138808] font-semibold';
       case 'in_progress':
-        return 'bg-blue-100 text-blue-800 border-blue-300';
+        return 'bg-[#000080] text-white border-[#000080] font-semibold';
       case 'acknowledged':
-        return 'bg-indigo-100 text-indigo-800 border-indigo-300';
+        return 'bg-[#000080]/85 text-white border-[#000080] font-semibold';
       case 'pending':
       case 'submitted':
       default:
-        return 'bg-amber-100 text-amber-800 border-amber-300';
+        return 'bg-[#FF9933] text-slate-950 border-[#FF9933] font-bold';
     }
   };
 
@@ -212,33 +212,33 @@ export function ComplaintTrackingModal({
 
   return (
     <motion.div
-      className="fixed inset-0 max-w-md mx-auto bg-white z-[10000] flex flex-col shadow-2xl overflow-hidden"
+      className="fixed inset-0 max-w-md mx-auto bg-[#F8F6F2] z-[10000] flex flex-col shadow-2xl overflow-hidden text-[#17202A]"
       initial={{ x: '100%' }}
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'spring', damping: 26, stiffness: 450 }}
     >
       {/* Sticky Top Header */}
-      <div className="sticky top-0 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between z-20 shadow-xs">
+      <div className="sticky top-0 bg-[#0B1F3A] text-white border-b-2 border-[#FF9933] px-4 py-3 flex items-center justify-between z-20 shadow-xs">
         <div className="flex-1 min-w-0 pr-2">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">
+            <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-white/15 text-[#FFF1E3] border border-white/20">
               {displayId}
             </span>
             <button
               type="button"
               onClick={handleCopyId}
               title="Copy Full UUID"
-              className="text-gray-400 hover:text-gray-600 p-0.5 rounded"
+              className="text-[#FFF1E3] hover:text-white p-0.5 rounded"
             >
               {copiedId ? (
-                <Check className="w-3.5 h-3.5 text-green-600" />
+                <Check className="w-3.5 h-3.5 text-[#138808]" />
               ) : (
                 <Copy className="w-3.5 h-3.5" />
               )}
             </button>
           </div>
-          <h2 className="text-sm font-semibold text-gray-900 truncate mt-1">
+          <h2 className="text-sm font-bold text-white truncate mt-1">
             {currentReport.title}
           </h2>
         </div>
@@ -249,16 +249,16 @@ export function ComplaintTrackingModal({
             size="sm"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="p-1.5 h-8 w-8 text-gray-500 hover:text-gray-900"
+            className="p-1.5 h-8 w-8 text-[#FFF1E3] hover:text-white hover:bg-white/10"
             title="Refresh latest status from Supabase"
           >
-            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-blue-600' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#FF9933]' : ''}`} />
           </Button>
           <Button
             variant="ghost"
             size="sm"
             onClick={onClose}
-            className="p-1.5 h-8 w-8 text-gray-500 hover:text-gray-900"
+            className="p-1.5 h-8 w-8 text-[#FFF1E3] hover:text-white hover:bg-white/10"
           >
             <X className="w-4 h-4" />
           </Button>
@@ -269,22 +269,22 @@ export function ComplaintTrackingModal({
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         
         {/* Status Header Banner */}
-        <div className="bg-gradient-to-r from-slate-900 to-blue-950 text-white rounded-xl p-4 shadow-sm">
+        <div className="bg-[#000080] text-white rounded-xl p-4 shadow-sm border-l-4 border-l-[#FF9933]">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-[11px] text-blue-200 uppercase tracking-wider font-semibold">
+              <p className="text-[11px] text-[#FF9933] uppercase tracking-wider font-bold">
                 Current Status
               </p>
               <div className="flex items-center gap-2 mt-1">
-                <span className="text-xl font-bold">
+                <span className="text-xl font-bold text-white">
                   {getStatusDisplayLabel(currentReport.status)}
                 </span>
                 <span className="flex h-2.5 w-2.5 relative">
                   <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                    normalizedStatus === 'resolved' ? 'bg-emerald-400' : 'bg-blue-400'
+                    normalizedStatus === 'resolved' ? 'bg-[#138808]' : 'bg-[#FF9933]'
                   }`} />
                   <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
-                    normalizedStatus === 'resolved' ? 'bg-emerald-500' : 'bg-blue-500'
+                    normalizedStatus === 'resolved' ? 'bg-[#138808]' : 'bg-[#FF9933]'
                   }`} />
                 </span>
               </div>
@@ -294,31 +294,31 @@ export function ComplaintTrackingModal({
             </Badge>
           </div>
 
-          <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-blue-200">
-            <span className="flex items-center gap-1">
-              <Building2 className="w-3.5 h-3.5 text-blue-300" />
+          <div className="mt-3 pt-3 border-t border-white/20 flex items-center justify-between text-xs text-white/90">
+            <span className="flex items-center gap-1 font-medium">
+              <Building2 className="w-3.5 h-3.5 text-[#FF9933]" />
               {departmentName}
             </span>
-            <span className="flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5 text-blue-300" />
+            <span className="flex items-center gap-1 font-medium">
+              <Calendar className="w-3.5 h-3.5 text-[#FF9933]" />
               {formatFullDate(currentReport.timestamp)}
             </span>
           </div>
         </div>
 
         {/* Real Status Progress Timeline */}
-        <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs">
+        <div className="bg-white rounded-xl border border-[#E5E0D8] p-4 shadow-2xs">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
-              <Clock className="w-4 h-4 text-blue-600" />
+            <h3 className="text-xs font-bold text-[#000080] uppercase tracking-wider flex items-center gap-1.5">
+              <Clock className="w-4 h-4 text-[#000080]" />
               Live Resolution Lifecycle
             </h3>
-            <span className="text-[11px] text-muted-foreground font-medium">
-              Real-time Supabase Sync
+            <span className="text-[11px] text-[#52606D] font-medium">
+              Real-time Sync
             </span>
           </div>
 
-          <div className="relative pl-6 space-y-6 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-0.5 before:bg-gray-200">
+          <div className="relative pl-6 space-y-6 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-0.5 before:bg-[#E5E0D8]">
             {timelineSteps.map((stepItem) => {
               const isCompleted = activeStep > stepItem.step || (stepItem.step === 4 && activeStep === 4);
               const isCurrent = activeStep === stepItem.step && activeStep !== 4;
@@ -329,16 +329,16 @@ export function ComplaintTrackingModal({
                   {/* Step Node Icon */}
                   <div className="absolute -left-6 top-0 flex items-center justify-center">
                     {isCompleted ? (
-                      <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs">
+                      <div className="w-6 h-6 rounded-full bg-[#138808] text-white flex items-center justify-center shadow-xs">
                         <Check className="w-3.5 h-3.5 stroke-[3]" />
                       </div>
                     ) : isCurrent ? (
-                      <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md ring-4 ring-blue-100">
-                        <div className="w-2.5 h-2.5 rounded-full bg-white animate-pulse" />
+                      <div className="w-6 h-6 rounded-full bg-[#FF9933] text-[#17202A] flex items-center justify-center shadow-md ring-4 ring-[#FFF1E3]">
+                        <div className="w-2.5 h-2.5 rounded-full bg-[#17202A] animate-pulse" />
                       </div>
                     ) : (
-                      <div className="w-6 h-6 rounded-full bg-gray-100 border-2 border-gray-300 text-gray-400 flex items-center justify-center">
-                        <Circle className="w-2.5 h-2.5 fill-gray-300 text-gray-300" />
+                      <div className="w-6 h-6 rounded-full bg-[#F8F6F2] border-2 border-[#E5E0D8] text-[#52606D] flex items-center justify-center">
+                        <Circle className="w-2.5 h-2.5 fill-[#E5E0D8] text-[#E5E0D8]" />
                       </div>
                     )}
                   </div>
@@ -346,23 +346,23 @@ export function ComplaintTrackingModal({
                   {/* Step Content */}
                   <div className="pl-3">
                     <div className="flex items-center justify-between">
-                      <span className={`text-sm font-semibold ${
-                        isCompleted ? 'text-emerald-950' : isCurrent ? 'text-blue-900' : 'text-gray-400'
+                      <span className={`text-xs font-bold ${
+                        isCompleted ? 'text-[#138808]' : isCurrent ? 'text-[#17202A]' : 'text-[#52606D]'
                       }`}>
                         {stepItem.title}
                       </span>
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
                         isCompleted
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          ? 'bg-[#EAF5E8] text-[#138808] border border-green-200'
                           : isCurrent
-                          ? 'bg-blue-50 text-blue-700 border border-blue-200 animate-pulse'
-                          : 'bg-gray-50 text-gray-400 border border-gray-100'
+                          ? 'bg-[#FFF1E3] text-[#D97706] border border-amber-300 animate-pulse'
+                          : 'bg-[#F8F6F2] text-[#52606D] border border-[#E5E0D8]'
                       }`}>
                         {isCompleted ? '✓ Completed' : isCurrent ? '● Active' : '○ Pending'}
                       </span>
                     </div>
                     <p className={`text-xs mt-0.5 ${
-                      isPending ? 'text-gray-400' : 'text-gray-600'
+                      isPending ? 'text-[#52606D]' : 'text-[#17202A]'
                     }`}>
                       {stepItem.desc}
                     </p>
@@ -374,45 +374,45 @@ export function ComplaintTrackingModal({
         </div>
 
         {/* Complaint Details Card */}
-        <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3 shadow-2xs">
-          <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+        <div className="bg-white rounded-xl border border-[#E5E0D8] p-4 space-y-3 shadow-2xs">
+          <h3 className="text-xs font-bold text-[#000080] uppercase tracking-wider">
             Grievance Overview
           </h3>
 
           <div className="grid grid-cols-2 gap-2 text-xs">
-            <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-100">
-              <span className="text-muted-foreground block text-[10px]">Category</span>
-              <strong className="text-gray-900 capitalize">{currentReport.aiTag || currentReport.type}</strong>
+            <div className="bg-[#F8F6F2] p-2.5 rounded-xl border border-[#E5E0D8]">
+              <span className="text-[#52606D] block text-[10px] font-medium">Category</span>
+              <strong className="text-[#17202A] capitalize">{currentReport.aiTag || currentReport.type}</strong>
             </div>
-            <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-100">
-              <span className="text-muted-foreground block text-[10px]">Department</span>
-              <strong className="text-blue-900 truncate block">{departmentName}</strong>
+            <div className="bg-[#F8F6F2] p-2.5 rounded-xl border border-[#E5E0D8]">
+              <span className="text-[#52606D] block text-[10px] font-medium">Department</span>
+              <strong className="text-[#000080] truncate block">{departmentName}</strong>
             </div>
-            <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-100">
-              <span className="text-muted-foreground block text-[10px]">Priority Level</span>
-              <span className={`inline-block px-1.5 py-0.5 rounded text-[11px] font-bold uppercase ${
-                currentReport.priority === 'high' ? 'bg-red-100 text-red-800' :
-                currentReport.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                'bg-green-100 text-green-800'
+            <div className="bg-[#F8F6F2] p-2.5 rounded-xl border border-[#E5E0D8]">
+              <span className="text-[#52606D] block text-[10px] font-medium">Priority Level</span>
+              <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+                currentReport.priority === 'high' ? 'bg-red-100 text-[#D92D20]' :
+                currentReport.priority === 'medium' ? 'bg-[#FFF1E3] text-[#D97706]' :
+                'bg-[#EAF5E8] text-[#138808]'
               }`}>
                 {currentReport.priority || 'Medium'}
               </span>
             </div>
-            <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-100">
-              <span className="text-muted-foreground block text-[10px]">Severity Score</span>
-              <strong className="text-orange-700">{currentReport.severity || 5} / 10</strong>
+            <div className="bg-[#F8F6F2] p-2.5 rounded-xl border border-[#E5E0D8]">
+              <span className="text-[#52606D] block text-[10px] font-medium">Severity Score</span>
+              <strong className="text-[#D97706]">{currentReport.severity || 5} / 10</strong>
             </div>
           </div>
 
-          <div className="bg-gray-50 p-3 rounded-lg border border-gray-100 space-y-1 text-xs">
-            <div className="flex items-start gap-1.5 text-gray-700">
-              <MapPin className="w-3.5 h-3.5 text-gray-500 shrink-0 mt-0.5" />
+          <div className="bg-[#F8F6F2] p-3 rounded-xl border border-[#E5E0D8] space-y-1 text-xs">
+            <div className="flex items-start gap-1.5 text-[#17202A]">
+              <MapPin className="w-3.5 h-3.5 text-[#000080] shrink-0 mt-0.5" />
               <div>
-                <strong className="text-gray-900">{currentReport.district}</strong>
-                <p className="text-muted-foreground">
+                <strong className="text-[#17202A]">{currentReport.district}</strong>
+                <p className="text-[#52606D]">
                   {currentReport.ward} • {currentReport.street}
                 </p>
-                <p className="text-[10px] text-gray-400 font-mono mt-0.5">
+                <p className="text-[10px] text-[#52606D] font-mono mt-0.5">
                   GPS: {currentReport.coordinates.lat.toFixed(5)}, {currentReport.coordinates.lng.toFixed(5)}
                 </p>
               </div>
@@ -420,9 +420,9 @@ export function ComplaintTrackingModal({
           </div>
 
           {currentReport.description && (
-            <div className="bg-gray-50 p-3 rounded-lg border border-gray-100">
-              <span className="text-muted-foreground block text-[10px] mb-1 font-medium">Description</span>
-              <p className="text-xs text-gray-800 whitespace-pre-wrap leading-relaxed">
+            <div className="bg-[#F8F6F2] p-3 rounded-xl border border-[#E5E0D8]">
+              <span className="text-[#52606D] block text-[10px] mb-1 font-bold uppercase">Description</span>
+              <p className="text-xs text-[#17202A] whitespace-pre-wrap leading-relaxed">
                 {currentReport.description}
               </p>
             </div>
@@ -430,45 +430,45 @@ export function ComplaintTrackingModal({
         </div>
 
         {/* AI Classification Card */}
-        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4 border border-blue-200 space-y-2.5">
+        <div className="bg-[#EAF0FA] rounded-xl p-4 border border-[#000080]/20 space-y-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Brain className="w-4 h-4 text-blue-700" />
-              <h3 className="text-xs font-bold text-blue-900 uppercase tracking-wider">
+              <Brain className="w-4 h-4 text-[#000080]" />
+              <h3 className="text-xs font-bold text-[#000080] uppercase tracking-wider">
                 AI Classification
               </h3>
             </div>
-            <Badge className="bg-blue-100 text-blue-800 border-blue-300 text-[10px]">
+            <Badge className="bg-white text-[#000080] border border-[#000080]/30 text-[10px] font-bold">
               {currentReport.aiConfidence || 90}% Confidence
             </Badge>
           </div>
 
-          <div className="bg-white/80 rounded-lg p-3 border border-blue-100 space-y-1.5 text-xs">
+          <div className="bg-white/90 rounded-xl p-3 border border-[#000080]/15 space-y-1.5 text-xs">
             <div className="flex justify-between">
-              <span className="text-gray-500">Classified Issue:</span>
-              <span className="font-semibold text-gray-900">{currentReport.aiTag}</span>
+              <span className="text-[#52606D]">Classified Issue:</span>
+              <span className="font-bold text-[#17202A]">{currentReport.aiTag}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-500">Auto Department:</span>
-              <span className="font-semibold text-blue-900">{departmentName}</span>
+              <span className="text-[#52606D]">Auto Department:</span>
+              <span className="font-bold text-[#000080]">{departmentName}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-500">Severity Rating:</span>
-              <span className="font-semibold text-orange-700">{currentReport.severity}/10</span>
+              <span className="text-[#52606D]">Severity Rating:</span>
+              <span className="font-bold text-[#D97706]">{currentReport.severity}/10</span>
             </div>
           </div>
         </div>
 
         {/* Photo Proof */}
         {currentReport.imageUrl && (
-          <div className="rounded-xl border border-gray-200 overflow-hidden bg-white">
-            <div className="p-3 border-b border-gray-100 flex items-center justify-between">
-              <span className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+          <div className="rounded-xl border border-[#E5E0D8] overflow-hidden bg-white">
+            <div className="p-3 border-b border-[#E5E0D8] flex items-center justify-between">
+              <span className="text-xs font-bold text-[#000080] uppercase tracking-wider">
                 Photo Evidence
               </span>
-              <span className="text-[10px] text-muted-foreground">Stored in Supabase</span>
+              <span className="text-[10px] text-[#52606D] font-medium">Stored in Database</span>
             </div>
-            <div className="aspect-video relative bg-gray-100">
+            <div className="aspect-video relative bg-[#F8F6F2]">
               <ImageWithFallback
                 src={currentReport.imageUrl}
                 alt={currentReport.title}
@@ -480,13 +480,13 @@ export function ComplaintTrackingModal({
 
         {/* Voice Note Audio */}
         {currentReport.voiceUrl && (
-          <div className="bg-white rounded-xl border border-gray-200 p-3 space-y-2">
+          <div className="bg-white rounded-xl border border-[#E5E0D8] p-3 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
-                <Volume2 className="w-4 h-4 text-primary" />
+              <span className="text-xs font-bold text-[#000080] uppercase tracking-wider flex items-center gap-1.5">
+                <Volume2 className="w-4 h-4 text-[#FF9933]" />
                 Citizen Voice Note
               </span>
-              <span className="text-[10px] text-green-700 bg-green-50 px-2 py-0.5 rounded border border-green-200">
+              <span className="text-[10px] text-[#138808] bg-[#EAF5E8] px-2 py-0.5 rounded border border-green-200 font-bold">
                 Audio Attached
               </span>
             </div>
@@ -499,11 +499,11 @@ export function ComplaintTrackingModal({
         )}
 
         {/* Authority / Administrative Status Update Section */}
-        <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-3">
+        <div className="bg-[#FFF1E3] rounded-xl border border-[#FF9933]/30 p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-slate-700" />
-              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+              <ShieldCheck className="w-4 h-4 text-[#D97706]" />
+              <h3 className="text-xs font-bold text-[#17202A] uppercase tracking-wider">
                 Authority Status Control
               </h3>
             </div>
@@ -511,24 +511,26 @@ export function ComplaintTrackingModal({
               variant="outline"
               size="sm"
               onClick={() => setShowStatusControl(!showStatusControl)}
-              className="text-xs h-7 px-2"
+              className="text-xs h-7 px-2 bg-white border-[#FF9933]/40 text-[#17202A] font-bold"
             >
               {showStatusControl ? 'Hide' : 'Update Status'}
             </Button>
           </div>
 
-          <p className="text-[11px] text-slate-600">
+          <p className="text-[11px] text-[#52606D]">
             Simulate or execute municipal authority transitions ({`Submitted -> Acknowledged -> In Progress -> Resolved`}).
           </p>
 
           {showStatusControl && (
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200">
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#FF9933]/20">
               <Button
                 variant={normalizedStatus === 'submitted' ? 'default' : 'outline'}
                 size="sm"
                 disabled={isUpdatingStatus || normalizedStatus === 'submitted'}
                 onClick={() => handleAuthorityStatusChange('submitted')}
-                className="text-xs justify-start h-8"
+                className={`text-xs justify-start h-8 font-bold ${
+                  normalizedStatus === 'submitted' ? 'bg-[#FF9933] text-[#17202A]' : 'bg-white text-[#17202A] border-[#E5E0D8]'
+                }`}
               >
                 1. Submitted
               </Button>
@@ -537,7 +539,9 @@ export function ComplaintTrackingModal({
                 size="sm"
                 disabled={isUpdatingStatus || normalizedStatus === 'acknowledged'}
                 onClick={() => handleAuthorityStatusChange('acknowledged')}
-                className="text-xs justify-start h-8"
+                className={`text-xs justify-start h-8 font-bold ${
+                  normalizedStatus === 'acknowledged' ? 'bg-[#000080] text-white' : 'bg-white text-[#17202A] border-[#E5E0D8]'
+                }`}
               >
                 2. Acknowledged
               </Button>
@@ -546,7 +550,9 @@ export function ComplaintTrackingModal({
                 size="sm"
                 disabled={isUpdatingStatus || normalizedStatus === 'in_progress'}
                 onClick={() => handleAuthorityStatusChange('in_progress')}
-                className="text-xs justify-start h-8"
+                className={`text-xs justify-start h-8 font-bold ${
+                  normalizedStatus === 'in_progress' ? 'bg-[#000080] text-white' : 'bg-white text-[#17202A] border-[#E5E0D8]'
+                }`}
               >
                 3. In Progress
               </Button>
@@ -555,7 +561,9 @@ export function ComplaintTrackingModal({
                 size="sm"
                 disabled={isUpdatingStatus || normalizedStatus === 'resolved'}
                 onClick={() => handleAuthorityStatusChange('resolved')}
-                className="text-xs justify-start h-8"
+                className={`text-xs justify-start h-8 font-bold ${
+                  normalizedStatus === 'resolved' ? 'bg-[#138808] text-white' : 'bg-white text-[#17202A] border-[#E5E0D8]'
+                }`}
               >
                 4. Resolved
               </Button>
@@ -566,10 +574,10 @@ export function ComplaintTrackingModal({
       </div>
 
       {/* Footer Close Button */}
-      <div className="sticky bottom-0 bg-white border-t border-gray-200 p-3 flex gap-2 z-20">
+      <div className="sticky bottom-0 bg-white border-t border-[#E5E0D8] p-3 flex gap-2 z-20">
         <Button
           onClick={onClose}
-          className="w-full bg-primary hover:bg-primary/90 text-white font-medium"
+          className="w-full bg-[#FF9933] hover:bg-[#e88825] text-[#17202A] font-bold shadow-xs h-10 text-sm rounded-xl"
         >
           Close Tracking View
         </Button>

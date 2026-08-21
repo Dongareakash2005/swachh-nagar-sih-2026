@@ -213,26 +213,26 @@ export function AdminScreen({
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'resolved':
-        return <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-[11px]">✓ Resolved</Badge>;
+        return <Badge className="bg-[#138808] hover:bg-[#107507] text-white font-semibold text-[11px]">✓ Resolved</Badge>;
       case 'in_progress':
-        return <Badge className="bg-blue-600 hover:bg-blue-700 text-white font-medium text-[11px]">⚡ In Progress</Badge>;
+        return <Badge className="bg-[#000080] hover:bg-[#000066] text-white font-semibold text-[11px]">⚡ In Progress</Badge>;
       case 'acknowledged':
-        return <Badge className="bg-purple-600 hover:bg-purple-700 text-white font-medium text-[11px]">👁 Acknowledged</Badge>;
+        return <Badge className="bg-[#000080]/85 hover:bg-[#000080] text-white font-semibold text-[11px]">👁 Acknowledged</Badge>;
       case 'submitted':
       case 'pending':
       default:
-        return <Badge className="bg-amber-500 hover:bg-amber-600 text-white font-medium text-[11px]">⏳ Submitted</Badge>;
+        return <Badge className="bg-[#FF9933] hover:bg-[#e88825] text-slate-950 font-bold text-[11px]">⏳ Submitted</Badge>;
     }
   };
 
   const getPriorityBadge = (priority: string) => {
     switch (priority?.toLowerCase()) {
       case 'high':
-        return <Badge variant="destructive" className="text-[10px] px-1.5 py-0 font-bold uppercase">High</Badge>;
+        return <Badge variant="destructive" className="text-[10px] px-1.5 py-0 font-bold uppercase bg-red-600 text-white">High</Badge>;
       case 'low':
-        return <Badge variant="secondary" className="text-[10px] px-1.5 py-0 uppercase bg-gray-100 text-gray-700">Low</Badge>;
+        return <Badge variant="secondary" className="text-[10px] px-1.5 py-0 uppercase bg-slate-100 text-slate-700 font-semibold">Low</Badge>;
       default:
-        return <Badge variant="outline" className="text-[10px] px-1.5 py-0 uppercase border-amber-400 text-amber-700">Med</Badge>;
+        return <Badge variant="outline" className="text-[10px] px-1.5 py-0 uppercase border-[#FF9933] text-[#c26d0e] font-semibold">Med</Badge>;
     }
   };
 
@@ -241,26 +241,26 @@ export function AdminScreen({
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-xl p-6 text-center space-y-4">
-          <div className="w-14 h-14 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+          <div className="w-14 h-14 rounded-full bg-amber-100 text-[#FF9933] flex items-center justify-center mx-auto">
             <ShieldAlert className="w-8 h-8" />
           </div>
 
           <h2 className="text-xl font-bold text-slate-900">Admin Authorization Required</h2>
           <p className="text-sm text-slate-600 leading-relaxed">
-            The Swachh Nagar Authority Portal requires municipal administrator privileges in <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded">public.profiles.role</code> to manage complaints and update database records.
+            The Swachh Nagar Authority Portal requires municipal administrator privileges in <code className="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded text-slate-800">public.profiles.role</code> to manage complaints and update database records.
           </p>
 
-          <div className="bg-slate-100 rounded-lg p-3 text-xs text-left space-y-1 font-mono text-slate-700 border">
-            <div><span className="text-slate-500">Authenticated Email:</span> {user.email || 'Citizen User'}</div>
-            <div><span className="text-slate-500">Supabase User UID:</span> {user.id || 'Anonymous'}</div>
-            <div><span className="text-slate-500">Verified Database Role:</span> <span className="font-bold text-amber-700">{user.role || 'citizen'}</span></div>
+          <div className="bg-slate-100 rounded-lg p-3 text-xs text-left space-y-1 font-mono text-slate-700 border border-slate-200">
+            <div><span className="text-slate-500">Authenticated Email:</span> <strong className="text-slate-900">{user.email || 'Citizen User'}</strong></div>
+            <div><span className="text-slate-500">Supabase User UID:</span> <span className="text-slate-800">{user.id || 'Anonymous'}</span></div>
+            <div><span className="text-slate-500">Verified Database Role:</span> <span className="font-bold text-[#FF9933] bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">{user.role || 'citizen'}</span></div>
           </div>
 
           <div className="pt-2 flex flex-col gap-2">
             <Button 
               variant="default" 
               onClick={onBackToCitizen}
-              className="w-full text-white bg-slate-900 hover:bg-slate-800"
+              className="w-full text-white bg-[#000080] hover:bg-[#000066] font-semibold"
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
               Return to Citizen Portal
@@ -272,28 +272,30 @@ export function AdminScreen({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
-      {/* Top Header */}
-      <header className="sticky top-0 bg-slate-900 text-white z-20 shadow-md border-b border-slate-800">
+    <div className="min-h-screen bg-[#F8F6F2] text-[#17202A] pb-20">
+      {/* Top Header - Saffron & Dark Navy Admin Identity */}
+      <header className="sticky top-0 bg-[#0B1F3A] text-white z-20 shadow-md border-b-2 border-[#FF9933]">
         <div className="px-4 py-3 flex items-center justify-between gap-2 max-w-5xl mx-auto">
           <div className="flex items-center gap-2.5">
             <Button
               variant="ghost"
               size="sm"
               onClick={onBackToCitizen}
-              className="text-slate-300 hover:text-white hover:bg-slate-800 h-8 px-2"
+              className="text-white/90 hover:text-white hover:bg-white/15 h-8 px-2.5 font-bold border border-white/20 text-xs"
             >
               <ArrowLeft className="w-4 h-4 mr-1" />
               Citizen App
             </Button>
-            <div className="h-4 w-px bg-slate-700 hidden sm:block" />
+            <div className="h-4 w-px bg-white/20 hidden sm:block" />
             <div>
-              <div className="flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                <h1 className="text-sm sm:text-base font-bold tracking-tight text-white">Authority Admin Dashboard</h1>
+              <div className="flex items-center gap-2">
+                <span className="bg-[#FF9933] text-[#17202A] font-bold text-[10px] uppercase tracking-wider px-2 py-0.5 rounded shadow-xs">
+                  Authority Admin
+                </span>
+                <h1 className="text-sm sm:text-base font-bold tracking-tight text-white">Dashboard</h1>
               </div>
-              <p className="text-[11px] text-slate-400 hidden sm:block">
-                Swachh Nagar • Real Supabase Database Connection
+              <p className="text-[11px] text-white/80 hidden sm:block">
+                Swachh Nagar • Municipal Portal
               </p>
             </div>
           </div>
@@ -304,7 +306,7 @@ export function AdminScreen({
               size="sm"
               onClick={handleRefresh}
               disabled={isRefreshing}
-              className="h-8 text-xs bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700 hover:text-white"
+              className="h-8 text-xs bg-[#FF9933] border-[#FF9933] text-[#17202A] hover:bg-[#e88825] font-bold shadow-xs"
             >
               <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${isRefreshing ? 'animate-spin' : ''}`} />
               Sync DB
@@ -316,60 +318,60 @@ export function AdminScreen({
       <main className="max-w-5xl mx-auto p-4 space-y-4">
         {/* KPI Summary Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
-            <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
+          <div className="bg-white rounded-xl border border-[#E5E0D8] p-3.5 shadow-2xs border-t-2 border-t-[#000080]">
+            <div className="flex items-center justify-between text-[#52606D] text-xs font-bold">
               <span>Total Reports</span>
-              <Layers className="w-4 h-4 text-slate-400" />
+              <Layers className="w-4 h-4 text-[#000080]" />
             </div>
-            <div className="text-2xl font-bold text-slate-900 mt-1">{stats.total}</div>
-            <div className="text-[10px] text-slate-400 mt-0.5">Real records in public.reports</div>
+            <div className="text-2xl font-bold text-[#17202A] mt-1">{stats.total}</div>
+            <div className="text-[10px] text-[#52606D] mt-0.5">Municipal database records</div>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm border-l-4 border-l-amber-500">
-            <div className="flex items-center justify-between text-amber-700 text-xs font-medium">
-              <span>Submitted / Pending</span>
-              <Clock className="w-4 h-4 text-amber-500" />
+          <div className="bg-[#FFF1E3] rounded-xl border border-[#FF9933]/30 p-3.5 shadow-2xs border-l-4 border-l-[#FF9933]">
+            <div className="flex items-center justify-between text-[#D97706] text-xs font-bold">
+              <span>Pending Review</span>
+              <Clock className="w-4 h-4 text-[#FF9933]" />
             </div>
-            <div className="text-2xl font-bold text-amber-600 mt-1">{stats.submitted}</div>
-            <div className="text-[10px] text-slate-400 mt-0.5">Awaiting triage & action</div>
+            <div className="text-2xl font-bold text-[#17202A] mt-1">{stats.submitted}</div>
+            <div className="text-[10px] text-[#52606D] mt-0.5">Awaiting triage & action</div>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm border-l-4 border-l-blue-500">
-            <div className="flex items-center justify-between text-blue-700 text-xs font-medium">
+          <div className="bg-[#EAF0FA] rounded-xl border border-[#000080]/30 p-3.5 shadow-2xs border-l-4 border-l-[#000080]">
+            <div className="flex items-center justify-between text-[#000080] text-xs font-bold">
               <span>In Progress</span>
-              <AlertTriangle className="w-4 h-4 text-blue-500" />
+              <AlertTriangle className="w-4 h-4 text-[#000080]" />
             </div>
-            <div className="text-2xl font-bold text-blue-600 mt-1">{stats.inProgress}</div>
-            <div className="text-[10px] text-slate-400 mt-0.5">Assigned to field staff</div>
+            <div className="text-2xl font-bold text-[#000080] mt-1">{stats.inProgress}</div>
+            <div className="text-[10px] text-[#52606D] mt-0.5">Assigned to field staff</div>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm border-l-4 border-l-emerald-500">
-            <div className="flex items-center justify-between text-emerald-700 text-xs font-medium">
+          <div className="bg-[#EAF5E8] rounded-xl border border-[#138808]/30 p-3.5 shadow-2xs border-l-4 border-l-[#138808]">
+            <div className="flex items-center justify-between text-[#138808] text-xs font-bold">
               <span>Resolved</span>
-              <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+              <CheckCircle2 className="w-4 h-4 text-[#138808]" />
             </div>
-            <div className="text-2xl font-bold text-emerald-600 mt-1">{stats.resolved}</div>
-            <div className="text-[10px] text-slate-400 mt-0.5">Civic works completed</div>
+            <div className="text-2xl font-bold text-[#138808] mt-1">{stats.resolved}</div>
+            <div className="text-[10px] text-[#52606D] mt-0.5">Civic works completed</div>
           </div>
         </div>
 
         {/* Search & Filter Toolbar */}
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div className="bg-white rounded-xl border border-[#E5E0D8] p-4 shadow-2xs space-y-3">
           <div className="flex flex-col sm:flex-row gap-2">
             {/* Search Input */}
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
                 type="text"
                 placeholder="Search by title, ID, ward, street, or department..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 h-9 text-xs sm:text-sm bg-slate-50 border-slate-200"
+                className="pl-9 h-9 text-xs sm:text-sm bg-[#F8F6F2] border-[#E5E0D8] text-[#17202A] placeholder:text-[#6B7280]"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#52606D] hover:text-[#17202A] font-bold"
                 >
                   Clear
                 </button>
@@ -388,7 +390,7 @@ export function AdminScreen({
                   setPriorityFilter('all');
                   setCategoryFilter('all');
                 }}
-                className="text-xs h-9 text-slate-500 hover:text-slate-900 shrink-0"
+                className="text-xs h-9 text-[#52606D] hover:text-[#000080] font-bold shrink-0"
               >
                 Reset Filters
               </Button>
@@ -396,12 +398,12 @@ export function AdminScreen({
           </div>
 
           {/* Filter Selectors Row */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-slate-100">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-[#E5E0D8]">
             {/* Status Filter */}
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-slate-500">Status</label>
+              <label className="text-[11px] font-bold text-[#52606D]">Status</label>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="h-8 text-xs bg-slate-50 border-slate-200">
+                <SelectTrigger className="h-8 text-xs bg-[#F8F6F2] border-[#E5E0D8] text-[#17202A]">
                   <SelectValue placeholder="All Statuses" />
                 </SelectTrigger>
                 <SelectContent>
@@ -416,9 +418,9 @@ export function AdminScreen({
 
             {/* Department Filter */}
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-slate-500">Department</label>
+              <label className="text-[11px] font-bold text-[#52606D]">Department</label>
               <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
-                <SelectTrigger className="h-8 text-xs bg-slate-50 border-slate-200">
+                <SelectTrigger className="h-8 text-xs bg-[#F8F6F2] border-[#E5E0D8] text-[#17202A]">
                   <SelectValue placeholder="All Departments" />
                 </SelectTrigger>
                 <SelectContent>
@@ -434,9 +436,9 @@ export function AdminScreen({
 
             {/* Priority Filter */}
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-slate-500">Priority</label>
+              <label className="text-[11px] font-bold text-[#52606D]">Priority</label>
               <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-                <SelectTrigger className="h-8 text-xs bg-slate-50 border-slate-200">
+                <SelectTrigger className="h-8 text-xs bg-[#F8F6F2] border-[#E5E0D8] text-[#17202A]">
                   <SelectValue placeholder="All Priorities" />
                 </SelectTrigger>
                 <SelectContent>
@@ -450,9 +452,9 @@ export function AdminScreen({
 
             {/* Category Filter */}
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-slate-500">Category</label>
+              <label className="text-[11px] font-bold text-[#52606D]">Category</label>
               <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                <SelectTrigger className="h-8 text-xs bg-slate-50 border-slate-200">
+                <SelectTrigger className="h-8 text-xs bg-[#F8F6F2] border-[#E5E0D8] text-[#17202A]">
                   <SelectValue placeholder="All Categories" />
                 </SelectTrigger>
                 <SelectContent>
@@ -470,13 +472,13 @@ export function AdminScreen({
         </div>
 
         {/* Complaints Table / Card List */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
-            <div className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+        <div className="bg-white rounded-xl border border-[#E5E0D8] shadow-2xs overflow-hidden">
+          <div className="px-4 py-3 border-b border-[#E5E0D8] bg-[#F8F6F2] flex items-center justify-between">
+            <div className="text-xs font-bold text-[#000080] uppercase tracking-wider">
               Complaints Database ({filteredReports.length} {filteredReports.length === 1 ? 'record' : 'records'})
             </div>
-            <div className="text-[11px] text-slate-500">
-              Direct live sync with Supabase <code className="bg-slate-200 px-1 rounded font-mono">public.reports</code>
+            <div className="text-[11px] text-[#52606D]">
+              Direct live sync with Supabase <code className="bg-white border border-[#E5E0D8] px-1 rounded font-mono text-[#17202A]">public.reports</code>
             </div>
           </div>
 
@@ -681,18 +683,18 @@ export function AdminScreen({
               className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col"
             >
               {/* Header */}
-              <div className="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+              <div className="px-5 py-3.5 bg-[#000080] text-white flex items-center justify-between shrink-0 border-b-2 border-[#FF9933]">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono font-bold text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-800/60">
+                  <span className="text-xs font-mono font-bold text-slate-950 bg-[#FF9933] px-2 py-0.5 rounded shadow-sm">
                     #SN-{inspectingReport.id.slice(-6).toUpperCase()}
                   </span>
-                  <h3 className="text-sm font-semibold truncate max-w-md">{inspectingReport.title}</h3>
+                  <h3 className="text-sm font-semibold truncate max-w-md text-white">{inspectingReport.title}</h3>
                 </div>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => setInspectingReport(null)}
-                  className="text-slate-400 hover:text-white hover:bg-slate-800 h-8 w-8 p-0"
+                  className="text-white/80 hover:text-white hover:bg-white/20 h-8 w-8 p-0"
                 >
                   ✕
                 </Button>

@@ -42,7 +42,7 @@ export async function classifyCivicComplaint(params: {
 
   const prompt = `Analyze this real citizen civic complaint:
 Complaint Text: "${trimmedText}"
-Location Context: District: ${params.district || 'Siliguri'}, Ward: ${params.ward || 'General'}
+Location Context: District: ${params.district || 'Wadala, Mumbai'}, Ward: ${params.ward || 'General'}
 User Language: ${params.language || 'English'}
 
 Task:

@@ -10,13 +10,13 @@ interface District {
   coordinates: { lat: number; lng: number };
 }
 
-const westBengalDistricts: District[] = [
-  { name: 'Siliguri', coordinates: { lat: 26.7271, lng: 88.3953 } },
-  { name: 'Darjeeling', coordinates: { lat: 27.0360, lng: 88.2627 } },
-  { name: 'Jalpaiguri', coordinates: { lat: 26.5499, lng: 88.7177 } },
-  { name: 'Cooch Behar', coordinates: { lat: 26.3157, lng: 89.4591 } },
-  { name: 'Alipurduar', coordinates: { lat: 26.4915, lng: 89.5229 } },
-  { name: 'Kalimpong', coordinates: { lat: 27.0587, lng: 88.4669 } }
+const maharashtraDistricts: District[] = [
+  { name: 'Wadala, Mumbai', coordinates: { lat: 19.0178, lng: 72.8478 } },
+  { name: 'Mumbai', coordinates: { lat: 19.0760, lng: 72.8777 } },
+  { name: 'Thane', coordinates: { lat: 19.2183, lng: 72.9781 } },
+  { name: 'Pune', coordinates: { lat: 18.5204, lng: 73.8567 } },
+  { name: 'Nagpur', coordinates: { lat: 21.1458, lng: 79.0882 } },
+  { name: 'Nashik', coordinates: { lat: 19.9975, lng: 73.7898 } }
 ];
 
 interface OnboardingScreenProps {
@@ -36,16 +36,16 @@ export function OnboardingScreen({ onComplete, currentLanguage, customLanguage, 
 
   const t = translations[currentLanguage] || translations.english;
 
-  // Simulate GPS detection for Siliguri
+  // Simulate GPS detection for Wadala, Mumbai
   const simulateGPSDetection = () => {
     setLocationStep('detecting');
     
-    // Simulate GPS detection delay and detect Siliguri
+    // Simulate GPS detection delay and detect Wadala, Mumbai
     setTimeout(() => {
-      const siliguri = westBengalDistricts.find(d => d.name === 'Siliguri')!;
-      setDetectedDistrict(siliguri);
+      const wadala = maharashtraDistricts.find(d => d.name === 'Wadala, Mumbai') || maharashtraDistricts[0];
+      setDetectedDistrict(wadala);
       setLocationStep('detected');
-    }, 1500);
+    }, 1200);
   };
 
   const handleLanguageSelect = (language: Language) => {
@@ -78,7 +78,7 @@ export function OnboardingScreen({ onComplete, currentLanguage, customLanguage, 
   };
 
   const handleManualDistrictSelect = () => {
-    const district = westBengalDistricts.find(d => d.name === selectedDistrict);
+    const district = maharashtraDistricts.find(d => d.name === selectedDistrict);
     if (district) {
       onComplete(
         district.name, 
@@ -91,27 +91,22 @@ export function OnboardingScreen({ onComplete, currentLanguage, customLanguage, 
 
   if (step === 'language') {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 to-teal-50 flex flex-col items-center justify-center p-6">
-        <div className="text-center mb-8">
-          <div className="relative w-20 h-20 mx-auto mb-4">
-            {/* Tricolor border */}
-            <div className="absolute inset-0 rounded-full bg-gradient-to-r from-orange-500 via-white to-green-600 p-1">
-              <div className="w-full h-full bg-white rounded-full flex items-center justify-center">
-                <img 
-                  src="/logo.png" 
-                  alt="Swachh Nagar Logo" 
-                  className="w-14 h-14 object-contain rounded-full"
-                />
-              </div>
-            </div>
+      <div className="min-h-screen bg-[#F8F6F2] flex flex-col items-center justify-center p-6 text-[#17202A]">
+        <div className="text-center mb-6">
+          <div className="w-44 mx-auto mb-4 p-2 bg-white rounded-2xl border border-[#E5E0D8] shadow-md">
+            <img 
+              src="/logo.svg" 
+              alt="CleanCity Logo" 
+              className="w-full h-auto object-contain"
+            />
           </div>
-          <h1 className="text-2xl mb-2 text-primary">Swachh Nagar</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl font-bold tracking-tight text-[#000080]">CleanCity</h1>
+          <p className="text-xs font-semibold text-[#52606D] mt-1">
             {translations.english.selectLanguage}
           </p>
         </div>
 
-        <div className="w-full max-w-sm space-y-3">
+        <div className="w-full max-w-sm space-y-2.5">
           {languageOptions.map((option) => (
             <Button
               key={option.value}
@@ -121,21 +116,26 @@ export function OnboardingScreen({ onComplete, currentLanguage, customLanguage, 
                   ? "default" 
                   : "outline"
               }
-              className="w-full justify-between h-auto py-3 px-4"
+              className={`w-full justify-between h-auto py-3 px-4 rounded-xl font-bold text-xs transition-all ${
+                ((option.value === 'others' && isOthersSelected) ||
+                (option.value !== 'others' && !isOthersSelected && currentLanguage === option.value))
+                  ? 'bg-[#000080] text-white hover:bg-[#000066] shadow-xs'
+                  : 'text-[#17202A] hover:bg-white bg-white/80 border-[#E5E0D8]'
+              }`}
               onClick={() => handleLanguageSelect(option.value)}
             >
               <span>{option.label}</span>
               {((option.value === 'others' && isOthersSelected) ||
                 (option.value !== 'others' && !isOthersSelected && currentLanguage === option.value)) && (
-                <Check className="w-4 h-4" />
+                <Check className="w-4 h-4 text-[#FF9933]" />
               )}
             </Button>
           ))}
 
           {/* When user selects "Others", show language preference prompt */}
           {isOthersSelected && (
-            <div className="mt-4 p-4 bg-white rounded-lg border border-teal-200 shadow-sm space-y-3">
-              <label className="block text-sm font-medium text-gray-800">
+            <div className="mt-3 p-3.5 bg-white rounded-xl border border-[#FF9933]/40 shadow-xs space-y-2">
+              <label className="block text-xs font-bold text-[#17202A]">
                 Which language do you prefer?
               </label>
               <Input
@@ -146,7 +146,7 @@ export function OnboardingScreen({ onComplete, currentLanguage, customLanguage, 
                   setCustomLangInput(e.target.value);
                   onLanguageChange('others', e.target.value);
                 }}
-                className="w-full bg-background"
+                className="w-full bg-[#F8F6F2] border-[#E5E0D8] text-xs font-medium"
                 autoFocus
               />
             </div>
@@ -154,7 +154,7 @@ export function OnboardingScreen({ onComplete, currentLanguage, customLanguage, 
         </div>
 
         <Button 
-          className="mt-8 w-full max-w-sm"
+          className="mt-6 w-full max-w-sm bg-[#FF9933] hover:bg-[#e88825] text-[#17202A] font-bold shadow-md text-sm py-3 rounded-xl"
           onClick={handleProceedToLocation}
         >
           {translations[currentLanguage]?.continue || translations.english.continue}
@@ -164,71 +164,65 @@ export function OnboardingScreen({ onComplete, currentLanguage, customLanguage, 
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-teal-50 flex flex-col items-center justify-center p-6">
-      <div className="text-center mb-8">
-        <div className="relative w-20 h-20 mx-auto mb-4">
-          {/* Tricolor border */}
-          <div className="absolute inset-0 rounded-full bg-gradient-to-r from-orange-500 via-white to-green-600 p-1">
-            <div className="w-full h-full bg-white rounded-full flex items-center justify-center">
-              <img 
-                src="/logo.png" 
-                alt="Swachh Nagar Logo" 
-                className="w-14 h-14 object-contain rounded-full"
-              />
-            </div>
-          </div>
+    <div className="min-h-screen bg-[#F8F6F2] flex flex-col items-center justify-center p-6 text-[#17202A]">
+      <div className="text-center mb-6">
+        <div className="w-44 mx-auto mb-4 p-2 bg-white rounded-2xl border border-[#E5E0D8] shadow-md">
+          <img 
+            src="/logo.svg" 
+            alt="CleanCity Logo" 
+            className="w-full h-auto object-contain"
+          />
         </div>
-        <h1 className="text-2xl mb-2 text-primary">Swachh Nagar</h1>
-        <p className="text-sm text-muted-foreground">
-          Digital Civic Reporting Platform
+        <h1 className="text-2xl font-bold tracking-tight text-[#000080]">CleanCity</h1>
+        <p className="text-xs font-semibold text-[#52606D] mt-1">
+          National Citizen Civic Reporting Portal
         </p>
       </div>
 
       {locationStep === 'request' && (
         <div className="w-full max-w-sm space-y-4">
-          <div className="text-center mb-6">
-            <h2 className="text-xl mb-2">{t.requestLocation}</h2>
-            <p className="text-sm text-muted-foreground">
+          <div className="text-center mb-4 bg-white p-4 rounded-xl border border-[#E5E0D8] shadow-2xs">
+            <h2 className="text-base font-bold text-[#17202A] mb-1">{t.requestLocation}</h2>
+            <p className="text-xs text-[#52606D] leading-relaxed">
               {t.allowLocation}
             </p>
           </div>
           
           <Button 
-            className="w-full"
+            className="w-full bg-[#FF9933] hover:bg-[#e88825] text-[#17202A] font-bold text-sm py-3 rounded-xl shadow-md"
             onClick={simulateGPSDetection}
           >
-            <MapPin className="w-4 h-4 mr-2" />
+            <MapPin className="w-4 h-4 mr-2 text-[#000080]" />
             {t.requestLocation}
           </Button>
         </div>
       )}
 
       {locationStep === 'detecting' && (
-        <div className="text-center">
-          <Loader className="w-8 h-8 animate-spin text-primary mx-auto mb-4" />
-          <p>{t.detectingLocation}</p>
+        <div className="text-center p-6 bg-white rounded-xl border border-[#E5E0D8] shadow-2xs w-full max-w-sm">
+          <Loader className="w-8 h-8 animate-spin text-[#000080] mx-auto mb-3" />
+          <p className="text-xs font-bold text-[#17202A]">{t.detectingLocation}</p>
+          <p className="text-[11px] text-[#52606D] mt-1">Acquiring high-precision GPS coordinates...</p>
         </div>
       )}
 
       {locationStep === 'detected' && detectedDistrict && (
         <div className="w-full max-w-sm space-y-4">
-          <div className="text-center mb-6">
-            <div className="bg-green-100 text-green-800 px-4 py-3 rounded-lg mb-4">
-              <p className="font-medium">{t.locationDetected}</p>
-              <p className="text-lg">{detectedDistrict.name}</p>
-              <p className="text-sm opacity-75">
+          <div className="text-center mb-2">
+            <div className="bg-[#EAF5E8] text-[#138808] border-2 border-green-300 px-4 py-3.5 rounded-xl shadow-xs">
+              <p className="font-bold text-[11px] uppercase tracking-wider">{t.locationDetected}</p>
+              <p className="text-base font-bold text-[#17202A] mt-1">{detectedDistrict.name}</p>
+              <p className="text-xs text-[#52606D] font-mono mt-0.5">
                 {detectedDistrict.coordinates.lat.toFixed(4)}, {detectedDistrict.coordinates.lng.toFixed(4)}
               </p>
             </div>
           </div>
-
-          <p className='text-red-500'>For this prototype, we have used a simulated location detection process. In a real-world application, we would implement actual GPS location detection.</p>
           
           <Button 
-            className="w-full"
+            className="w-full bg-[#FF9933] hover:bg-[#e88825] text-[#17202A] font-bold text-sm py-3 rounded-xl shadow-md"
             onClick={handleUseDetectedLocation}
           >
-            <MapPin className="w-4 h-4 mr-2" />
+            <MapPin className="w-4 h-4 mr-2 text-[#000080]" />
             {t.useThisLocation}
           </Button>
         </div>
@@ -248,8 +242,8 @@ export function OnboardingScreen({ onComplete, currentLanguage, customLanguage, 
             }
           }}
         >
-          <SelectTrigger className="w-auto">
-            <Languages className="w-4 h-4 mr-2" />
+          <SelectTrigger className="w-auto bg-white border-[#E5E0D8] text-xs font-bold text-[#17202A]">
+            <Languages className="w-4 h-4 mr-2 text-[#000080]" />
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

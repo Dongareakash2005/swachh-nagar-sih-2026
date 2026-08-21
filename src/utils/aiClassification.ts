@@ -48,7 +48,7 @@ export async function classifyComplaintWithAi(
     },
     body: JSON.stringify({
       text: trimmed,
-      district: context?.district || 'Siliguri',
+      district: context?.district || 'Wadala, Mumbai',
       ward: context?.ward || 'General',
       language: context?.language || 'English',
     }),

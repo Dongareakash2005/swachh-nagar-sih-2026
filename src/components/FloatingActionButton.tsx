@@ -20,7 +20,7 @@ export function FloatingActionButton({
     {
       icon: Camera,
       label: 'Quick Photo',
-      color: 'bg-blue-500 hover:bg-blue-600',
+      color: 'bg-[#FF9933] hover:bg-[#e88825] text-[#17202A]',
       onClick: () => {
         onQuickPhotoClick();
         setIsExpanded(false);
@@ -29,7 +29,7 @@ export function FloatingActionButton({
     {
       icon: Mic,
       label: 'Voice Report',
-      color: 'bg-green-500 hover:bg-green-600',
+      color: 'bg-[#138808] hover:bg-[#107507] text-white',
       onClick: () => {
         onReportClick();
         setIsExpanded(false);
@@ -38,7 +38,7 @@ export function FloatingActionButton({
     {
       icon: MapPin,
       label: 'Location Issue',
-      color: 'bg-purple-500 hover:bg-purple-600',
+      color: 'bg-[#000080] hover:bg-[#000066] text-white',
       onClick: () => {
         onReportClick();
         setIsExpanded(false);
@@ -67,12 +67,12 @@ export function FloatingActionButton({
                 transition={{ delay: index * 0.1 }}
                 className="flex items-center gap-3"
               >
-                <span className="bg-black/80 text-white text-xs px-3 py-1 rounded-full whitespace-nowrap">
+                <span className="bg-[#0B1F3A] text-white text-xs px-3 py-1 rounded-full whitespace-nowrap shadow-md font-bold">
                   {action.label}
                 </span>
                 <Button
                   size="sm"
-                  className={`w-12 h-12 rounded-full shadow-lg ${action.color} text-white border-0`}
+                  className={`w-12 h-12 rounded-full shadow-lg ${action.color} border-0 font-bold`}
                   onClick={action.onClick}
                 >
                   <action.icon className="w-5 h-5" />
@@ -89,14 +89,14 @@ export function FloatingActionButton({
       >
         <Button
           size="lg"
-          className={`w-14 h-14 rounded-full shadow-xl border-0 text-white transition-all duration-200 ${
+          className={`w-14 h-14 rounded-full shadow-xl border-0 transition-all duration-200 ${
             isExpanded 
-              ? 'bg-red-500 hover:bg-red-600 rotate-45' 
-              : 'bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700'
+              ? 'bg-[#D92D20] hover:bg-[#b8251a] text-white rotate-45' 
+              : 'bg-[#FF9933] hover:bg-[#e88825] text-[#17202A] border-2 border-white/60 shadow-lg'
           }`}
           onClick={() => isExpanded ? setIsExpanded(false) : setIsExpanded(true)}
         >
-          {isExpanded ? <X className="w-6 h-6" /> : <Plus className="w-6 h-6" />}
+          {isExpanded ? <X className="w-6 h-6" /> : <Plus className="w-6 h-6 stroke-[2.5]" />}
         </Button>
       </motion.div>
     </div>

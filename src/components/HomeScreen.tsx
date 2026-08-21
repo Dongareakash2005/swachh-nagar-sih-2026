@@ -44,12 +44,12 @@ export function HomeScreen({
 
   const getDepartmentInfo = (issueType: string) => {
     const departments: Record<string, { name: string; fullName: string; color: string }> = {
-      'road': { name: 'PWD', fullName: 'Public Works Department', color: 'bg-blue-100 text-blue-800' },
-      'garbage': { name: 'WMD', fullName: 'Waste Management Department', color: 'bg-green-100 text-green-800' },
-      'streetlight': { name: 'ED', fullName: 'Electrical Department', color: 'bg-yellow-100 text-yellow-800' },
-      'water': { name: 'WSD', fullName: 'Water Supply Department', color: 'bg-cyan-100 text-cyan-800' },
-      'drainage': { name: 'DD', fullName: 'Drainage Department', color: 'bg-purple-100 text-purple-800' },
-      'other': { name: 'MC', fullName: 'Municipal Corporation', color: 'bg-gray-100 text-gray-800' }
+      'road': { name: 'PWD', fullName: 'Public Works Department', color: 'bg-[#EAF0FA] text-[#000080] border border-[#000080]/20' },
+      'garbage': { name: 'WMD', fullName: 'Waste Management Department', color: 'bg-[#EAF5E8] text-[#138808] border border-[#138808]/20' },
+      'streetlight': { name: 'ED', fullName: 'Electrical Department', color: 'bg-[#FFF1E3] text-[#D97706] border border-[#D97706]/20' },
+      'water': { name: 'WSD', fullName: 'Water Supply Department', color: 'bg-[#EAF0FA] text-[#000080] border border-[#000080]/20' },
+      'drainage': { name: 'DD', fullName: 'Drainage Department', color: 'bg-[#EAF0FA] text-[#000080] border border-[#000080]/20' },
+      'other': { name: 'MC', fullName: 'Municipal Corporation', color: 'bg-[#F8F6F2] text-[#52606D] border border-slate-200' }
     };
     return departments[issueType.toLowerCase()] || departments.other;
   };
@@ -72,11 +72,12 @@ export function HomeScreen({
 
   const getStatusColor = (status: Report['status']) => {
     switch (status) {
-      case 'pending': return 'bg-red-100 text-red-800';
-      case 'acknowledged': return 'bg-blue-100 text-blue-800';
-      case 'submitted': return 'bg-yellow-100 text-yellow-800';
-      case 'resolved': return 'bg-green-100 text-green-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'pending': return 'bg-[#FFF1E3] text-[#D97706] border border-[#D97706]/30';
+      case 'acknowledged': return 'bg-[#EAF0FA] text-[#000080] border border-[#000080]/30';
+      case 'submitted': return 'bg-[#FFF1E3] text-[#17202A] border border-[#FF9933]/50';
+      case 'in_progress': return 'bg-[#EAF0FA] text-[#000080] border border-[#000080]/50';
+      case 'resolved': return 'bg-[#EAF5E8] text-[#138808] border border-[#138808]/50';
+      default: return 'bg-[#F8F6F2] text-[#52606D] border border-slate-200';
     }
   };
 
@@ -142,69 +143,78 @@ export function HomeScreen({
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-[#F8F6F2] text-[#17202A]">
       {/* Header */}
-      <div className="bg-white border-b sticky top-0 z-40 shadow-sm">
+      <div className="bg-[#0B1F3A] text-white border-b-2 border-[#FF9933] sticky top-0 z-40 shadow-md">
         <div className="p-4">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h1 className="text-xl font-bold text-primary">Swachh Nagar</h1>
-              <p className="text-sm text-muted-foreground">Siliguri Municipal Corporation</p>
+              <div className="flex items-center gap-2.5">
+                <img 
+                  src="/logo.svg" 
+                  alt="CleanCity Official Logo" 
+                  className="h-8 w-auto object-contain bg-white px-1.5 py-0.5 rounded-md"
+                />
+                <div>
+                  <h1 className="text-xl font-bold text-white tracking-tight leading-none">CleanCity</h1>
+                  <p className="text-[11px] text-[#FFF1E3] mt-1">{user.district || 'Wadala, Mumbai'} • National Civic Portal</p>
+                </div>
+              </div>
             </div>
             <div className="text-right">
-              <div className="text-sm font-medium text-green-600">{filteredReports.length} Active Reports</div>
-              <div className="text-xs text-muted-foreground">Real-time updates</div>
+              <div className="text-xs font-bold text-[#138808] bg-[#EAF5E8] px-2.5 py-1 rounded-md shadow-xs inline-block">
+                {filteredReports.length} Active Reports
+              </div>
+              <div className="text-[10px] text-slate-300 mt-0.5">Real-time DB updates</div>
             </div>
           </div>
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#52606D] w-4 h-4" />
             <Input
               placeholder={t.search}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 bg-gray-50 border-gray-200"
+              className="pl-10 bg-[#F8F6F2] text-[#17202A] placeholder:text-[#6B7280] border-0 focus-visible:ring-2 focus-visible:ring-[#FF9933] shadow-inner"
             />
           </div>
         </div>
       </div>
 
       {/* Reports Feed */}
-      <div className="p-3 space-y-4 bg-gray-50">
+      <div className="p-3 space-y-4 bg-[#F8F6F2]">
         {filteredReports.map((report) => (
           <motion.div
             key={report.id}
-            className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden cursor-pointer hover:shadow-md transition-all duration-200 h-96 flex flex-col"
+            className="bg-white rounded-xl shadow-xs border border-[#E5E0D8] overflow-hidden cursor-pointer hover:shadow-md transition-all duration-200 h-96 flex flex-col"
             onClick={() => onReportSelect(report)}
             whileHover={{ y: -2 }}
             whileTap={{ scale: 0.98 }}
           >
-            {/* Remove the priority ribbon */}
-            
             {/* Location full width at top */}
-            <div className="pl-4 pr-4 pt-4 pb-0 border-b border-gray-100">
+            <div className="pl-4 pr-4 pt-3 pb-2.5 bg-[#EAF0FA]/50 border-b border-[#E5E0D8]">
               <div className="flex items-center gap-2 mb-1">
-                <MapPin className="w-4 h-4 text-gray-500" />
-                <span className="font-medium text-gray-900">{report.ward}</span>
+                <MapPin className="w-4 h-4 text-[#000080]" />
+                <span className="font-bold text-[#000080] text-sm">{report.ward}</span>
               </div>
-              <div className="flex items-center gap-3 mb-1">
-                <span className="text-gray-600">{report.street}</span>
-                <span className="text-gray-400">•</span>
-                <span className="text-gray-600">{report.distance}km away</span>
-                <div className="flex items-center justify-center gap-1 ml-auto mr-2">
-                  <Clock className="w-3 h-3 text-gray-500" />
-                  <span className="text-xs text-gray-600">{formatTimeAgo(report.timestamp)}</span>
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-[#52606D]">{report.street}</span>
+                <span className="text-[#6B7280]">•</span>
+                <span className="text-xs font-semibold text-[#138808]">{report.distance}km away</span>
+                <div className="flex items-center justify-center gap-1 ml-auto">
+                  <Clock className="w-3 h-3 text-[#52606D]" />
+                  <span className="text-[11px] text-[#52606D]">{formatTimeAgo(report.timestamp)}</span>
                 </div>
               </div>
             </div>
 
             {/* Report title and description */}
-            <div className="mt-2 px-4 pb-2 flex-shrink-0">
-              <h4 className="font-semibold text-gray-900 text-base mb-1 leading-tight line-clamp-2">{report.title}</h4>
-              <p className="text-sm text-gray-700 leading-relaxed line-clamp-2">{report.description}</p>
+            <div className="mt-2.5 px-4 pb-2 flex-shrink-0">
+              <h4 className="font-bold text-[#000080] text-base mb-1 leading-snug line-clamp-2">{report.title}</h4>
+              <p className="text-sm text-[#52606D] leading-relaxed line-clamp-2">{report.description}</p>
             </div>
             
             {/* Media Carousel - Fixed height container */}
-            <div className="relative flex-1 min-h-0">
+            <div className="relative flex-1 min-h-0 bg-slate-900">
               <MediaCarousel
                 media={report.media || [{
                   id: `${report.id}-main`,
@@ -214,21 +224,21 @@ export function HomeScreen({
                 className="w-full h-full"
               />
               {report.isTamperDetected && (
-                <div className="absolute top-3 right-3 bg-orange-500 text-white text-xs px-2 py-1 rounded-full font-medium">
-                  ⚠️ Verified
+                <div className="absolute top-3 right-3 bg-[#FF9933] text-[#17202A] text-xs px-2.5 py-1 rounded-full font-bold shadow-md">
+                  ⚠️ AI Verified
                 </div>
               )}
             </div>
 
             {/* Actions */}
-            <div className="px-4 pb-4 pt-3 border-t border-gray-100 flex-shrink-0">
+            <div className="px-4 pb-3 pt-2.5 bg-white border-t border-[#E5E0D8] flex-shrink-0">
               <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5">
                   <motion.button
-                    className={`flex items-center gap-1 text-sm font-medium transition-all duration-200 px-3 py-2 rounded-lg shadow-md hover:shadow-lg ${
+                    className={`flex items-center gap-1.5 text-xs font-bold transition-all duration-200 px-3 py-1.5 rounded-lg shadow-2xs ${
                       report.hasUserUpvoted 
-                        ? 'text-green-600 bg-green-50 border border-green-200 shadow-green-200' 
-                        : 'text-gray-700 hover:text-blue-600 bg-white border border-gray-200 hover:bg-blue-50'
+                        ? 'text-[#138808] bg-[#EAF5E8] border border-[#138808]/40' 
+                        : 'text-[#17202A] bg-[#F8F6F2] hover:bg-[#FFF1E3] border border-[#E5E0D8] hover:text-[#000080]'
                     }`}
                     onClick={(e: React.MouseEvent) => handleUpvoteClick(e, report.id)}
                     whileTap={{ scale: 1.1 }}
@@ -237,39 +247,39 @@ export function HomeScreen({
                       animate={report.hasUserUpvoted ? { scale: [1, 1.3, 1] } : {}}
                       transition={{ duration: 0.3 }}
                     >
-                      <ArrowUp className={`w-5 h-5 ${report.hasUserUpvoted ? 'fill-current' : ''}`} />
+                      <ArrowUp className={`w-4 h-4 ${report.hasUserUpvoted ? 'fill-current' : ''}`} />
                     </motion.div>
-                    <span className="font-semibold">{report.upvotes}</span>
+                    <span>{report.upvotes}</span>
                   </motion.button>
                   
-                  <button className="flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-blue-600 transition-all duration-200 px-3 py-2 rounded-lg shadow-md hover:shadow-lg bg-white border border-gray-200 hover:bg-blue-50">
-                    <MessageCircle className="w-5 h-5" />
-                    <span className="font-semibold">{report.comments.length}</span>
+                  <button className="flex items-center gap-1.5 text-xs font-bold text-[#17202A] hover:text-[#000080] transition-all duration-200 px-3 py-1.5 rounded-lg shadow-2xs bg-[#F8F6F2] hover:bg-[#EAF0FA] border border-[#E5E0D8]">
+                    <MessageCircle className="w-4 h-4 text-[#000080]" />
+                    <span>{report.comments.length}</span>
                   </button>
 
                   {/* Priority indicator */}
                   {report.priority && (
-                    <div className={`flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full ${
+                    <div className={`flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${
                       report.priority === 'high' 
-                        ? 'bg-red-100 text-red-700' 
+                        ? 'bg-red-100 text-[#D92D20] border border-red-200' 
                         : report.priority === 'medium'
-                        ? 'bg-yellow-100 text-yellow-700'
-                        : 'bg-green-100 text-green-700'
+                        ? 'bg-[#FFF1E3] text-[#D97706] border border-amber-200'
+                        : 'bg-[#EAF5E8] text-[#138808] border border-green-200'
                     }`}>
-                      <span className={`w-2 h-2 rounded-full ${
+                      <span className={`w-1.5 h-1.5 rounded-full ${
                         report.priority === 'high' 
-                          ? 'bg-red-500' 
+                          ? 'bg-[#D92D20]' 
                           : report.priority === 'medium'
-                          ? 'bg-yellow-500'
-                          : 'bg-green-500'
+                          ? 'bg-[#D97706]'
+                          : 'bg-[#138808]'
                       }`}></span>
-                      {report.priority.charAt(0).toUpperCase() + report.priority.slice(1)}
+                      {report.priority.toUpperCase()}
                     </div>
                   )}
                 </div>
                 
-                {/* Status badge moved to bottom right */}
-                <Badge className={`text-xs px-2 py-1 ${getStatusColor(report.status)}`}>
+                {/* Status badge */}
+                <Badge className={`text-xs px-2 py-0.5 font-bold ${getStatusColor(report.status)}`}>
                   {getStatusText(report.status)}
                 </Badge>
               </div>
@@ -278,8 +288,8 @@ export function HomeScreen({
         ))}
 
         {filteredReports.length === 0 && (
-          <div className="text-center py-12 text-muted-foreground">
-            <p>No reports found for your search.</p>
+          <div className="text-center py-12 text-[#52606D] bg-[#F8F6F2] rounded-xl border border-dashed border-[#E5E0D8]">
+            <p className="font-medium">No reports found for your search.</p>
           </div>
         )}
       </div>
@@ -299,10 +309,10 @@ export function HomeScreen({
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: 100, scale: 0.9 }}
             transition={{ duration: 0.3, ease: "easeOut" }}
-            className="fixed bottom-20 right-4 z-[9999] bg-green-500 text-white px-6 py-3 rounded-lg shadow-xl flex items-center gap-2 max-w-xs"
+            className="fixed bottom-20 right-4 z-[9999] bg-[#138808] text-white px-5 py-2.5 rounded-lg shadow-xl flex items-center gap-2 max-w-xs font-bold text-xs"
           >
-            <CheckCircle className="w-5 h-5" />
-            <span className="font-medium">Upvoted successfully!</span>
+            <CheckCircle className="w-4 h-4 text-white" />
+            <span>Upvoted successfully!</span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -315,18 +325,16 @@ export function HomeScreen({
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: 100, scale: 0.9 }}
             transition={{ duration: 0.3, ease: "easeOut" }}
-            className="fixed bottom-36 right-4 z-[9999] bg-blue-500 text-white px-6 py-3 rounded-lg shadow-xl flex items-center gap-2 max-w-xs"
+            className="fixed bottom-36 right-4 z-[9999] bg-[#000080] text-white px-5 py-2.5 rounded-lg shadow-xl flex items-center gap-2 max-w-xs font-medium text-xs"
           >
-            <MessageCircle className="w-5 h-5" />
+            <MessageCircle className="w-4 h-4 text-[#FF9933]" />
             <div className="flex flex-col">
-              <span className="font-medium">Comment added!</span>
-              <span className="text-sm opacity-90 truncate">{tempComment}</span>
+              <span className="font-bold">Comment added!</span>
+              <span className="text-[11px] text-blue-100 truncate">{tempComment}</span>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* Complaint detail modal is handled at App level via ComplaintTrackingModal */}
     </div>
   );
 }

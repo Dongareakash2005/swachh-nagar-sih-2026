@@ -204,23 +204,23 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
   const { date, time } = getCurrentDateTime();
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-[#F8F6F2] text-[#17202A]">
       {/* Header */}
-      <div className="bg-white border-b sticky top-8 z-40">
+      <div className="bg-white border-b border-[#E5E0D8] sticky top-0 z-40 shadow-xs">
         <div className="flex items-center justify-between p-4">
-          <Button variant="ghost" size="sm" onClick={onCancel}>
-            <X className="w-4 h-4 mr-2" />
+          <Button variant="ghost" size="sm" onClick={onCancel} className="text-[#52606D] hover:text-[#000080] font-bold text-xs">
+            <X className="w-4 h-4 mr-1.5" />
             {t.cancel}
           </Button>
-          <h1 className="text-lg text-primary">{t.report}</h1>
-          <div></div>
+          <h1 className="text-lg font-bold text-[#000080]">{t.report}</h1>
+          <div className="w-16"></div>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="p-4 space-y-6">
+      <form onSubmit={handleSubmit} className="p-4 space-y-5">
         {/* Camera Section */}
         <div>
-          <label className="block text-sm mb-2">{t.capturePhoto} *</label>
+          <label className="block text-sm font-bold text-[#17202A] mb-1.5">{t.capturePhoto} *</label>
           <input
             ref={fileInputRef}
             type="file"
@@ -232,26 +232,28 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
           <div className="relative">
             {!capturedPhoto ? (
               <motion.div
-                className="aspect-video bg-gray-100 rounded-lg border-2 border-dashed border-gray-300 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50"
+                className="aspect-video bg-white rounded-xl border-2 border-dashed border-[#000080]/30 flex flex-col items-center justify-center cursor-pointer hover:bg-[#EAF0FA]/40 transition-colors shadow-2xs"
                 onClick={triggerCameraPicker}
                 whileTap={{ scale: 0.98 }}
               >
-                <Camera className="w-12 h-12 text-gray-400 mb-2" />
-                <p className="text-sm text-gray-500">{t.capturePhoto}</p>
-                <p className="text-xs text-gray-400 mt-1">Tap to capture or upload photo</p>
+                <div className="w-12 h-12 rounded-full bg-[#EAF0FA] flex items-center justify-center mb-2">
+                  <Camera className="w-6 h-6 text-[#000080]" />
+                </div>
+                <p className="text-sm font-bold text-[#000080]">{t.capturePhoto}</p>
+                <p className="text-xs text-[#52606D] mt-0.5">Tap to capture or upload photo</p>
               </motion.div>
             ) : (
               <div className="relative aspect-video">
                 <ImageWithFallback
                   src={capturedPhoto}
                   alt="Captured photo"
-                  className="w-full h-full object-cover rounded-lg"
+                  className="w-full h-full object-cover rounded-xl border border-[#E5E0D8]"
                 />
                 <Button
                   type="button"
                   variant="destructive"
                   size="sm"
-                  className="absolute top-2 right-2"
+                  className="absolute top-2 right-2 bg-[#D92D20] text-white rounded-full w-8 h-8 p-0 flex items-center justify-center shadow-md"
                   onClick={handleRemovePhoto}
                 >
                   <X className="w-4 h-4" />
@@ -263,15 +265,15 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
 
         {/* Description */}
         <div>
-          <div className="flex items-center justify-between mb-2">
-            <label className="block text-sm font-medium">
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="block text-sm font-bold text-[#17202A]">
               {t.description} *
             </label>
             {description.trim().length >= 5 && !isAnalyzing && (
               <button
                 type="button"
                 onClick={() => runAiAnalysis(description)}
-                className="text-xs text-blue-600 hover:text-blue-800 flex items-center gap-1 font-medium"
+                className="text-xs text-[#000080] hover:text-[#FF9933] flex items-center gap-1 font-bold"
               >
                 <RefreshCw className="w-3 h-3" />
                 {aiAnalysis ? 'Re-analyze' : 'Analyze with AI'}
@@ -283,15 +285,16 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={3}
+            className="bg-white border-[#E5E0D8] text-[#17202A] placeholder:text-[#6B7280] focus-visible:ring-2 focus-visible:ring-[#FF9933]"
           />
         </div>
 
         {/* Complaint Language Selection */}
-        <div className="bg-gray-50/80 rounded-lg p-3 border space-y-2">
+        <div className="bg-white rounded-xl p-3.5 border border-[#E5E0D8] space-y-2 shadow-2xs">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Languages className="w-4 h-4 text-muted-foreground" />
-              <label className="text-sm font-medium text-gray-700">Complaint Language</label>
+              <Languages className="w-4 h-4 text-[#000080]" />
+              <label className="text-xs font-bold text-[#17202A]">Complaint Language</label>
             </div>
             <Select
               value={isOtherComplaintLang ? 'others' : complaintLanguage}
@@ -305,7 +308,7 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
                 }
               }}
             >
-              <SelectTrigger className="w-auto bg-white text-xs h-8">
+              <SelectTrigger className="w-auto bg-[#F8F6F2] border-[#E5E0D8] text-xs h-8 font-medium">
                 <SelectValue placeholder="Select Language" />
               </SelectTrigger>
               <SelectContent>
@@ -322,8 +325,8 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
 
           {/* When Others is selected */}
           {isOtherComplaintLang && (
-            <div className="pt-2 border-t mt-2 space-y-1.5">
-              <label className="block text-xs font-medium text-gray-700">
+            <div className="pt-2 border-t border-[#E5E0D8] mt-2 space-y-1.5">
+              <label className="block text-xs font-medium text-[#52606D]">
                 Which language would you like to use?
               </label>
               <Input
@@ -331,7 +334,7 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
                 placeholder="Enter your language"
                 value={customComplaintLanguage}
                 onChange={(e) => setCustomComplaintLanguage(e.target.value)}
-                className="h-8 text-xs bg-white"
+                className="h-8 text-xs bg-[#F8F6F2] border-[#E5E0D8]"
               />
             </div>
           )}
@@ -339,7 +342,7 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
 
         {/* Voice Note */}
         <div>
-          <label className="block text-sm mb-2">
+          <label className="block text-sm font-bold text-[#17202A] mb-1.5">
             {t.recordVoiceNote} ({t.optional})
           </label>
           <VoiceRecorder 
@@ -375,15 +378,15 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
 
         {/* AI Analysis Section */}
         {(aiAnalysis || isAnalyzing || aiError) && (
-          <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg p-4 border border-blue-200 shadow-sm">
+          <div className="bg-[#EAF0FA] rounded-xl p-4 border border-[#000080]/20 shadow-2xs">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <Brain className="w-5 h-5 text-blue-600" />
-                <h3 className="font-semibold text-blue-900 text-sm">AI Classification</h3>
+                <Brain className="w-5 h-5 text-[#000080]" />
+                <h3 className="font-bold text-[#000080] text-sm">AI Classification</h3>
               </div>
               {isAnalyzing && (
-                <div className="flex items-center gap-1.5 text-xs text-blue-600 font-medium">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <div className="flex items-center gap-1.5 text-xs text-[#000080] font-bold">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FF9933]" />
                   <span>Analyzing complaint...</span>
                 </div>
               )}
@@ -391,18 +394,18 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
 
             {/* Error state */}
             {aiError && !isAnalyzing && (
-              <div className="bg-red-50 border border-red-200 rounded p-3 text-xs text-red-700 space-y-2">
+              <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-xs text-[#D92D20] space-y-2">
                 <div className="flex items-start gap-1.5">
-                  <AlertTriangle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+                  <AlertTriangle className="w-4 h-4 text-[#D92D20] shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-semibold">AI Analysis Error:</span> {aiError}
+                    <span className="font-bold">AI Analysis Notice:</span> {aiError}
                   </div>
                 </div>
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="text-xs h-7 border-red-300 text-red-800 hover:bg-red-100"
+                  className="text-xs h-7 border-red-300 text-[#D92D20] hover:bg-red-100 font-bold"
                   onClick={() => runAiAnalysis(description)}
                 >
                   <RefreshCw className="w-3 h-3 mr-1" /> Retry AI Analysis
@@ -418,54 +421,54 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
                 </div>
                 <div className="animate-pulse bg-blue-200 h-4 rounded w-3/4"></div>
                 <div className="animate-pulse bg-blue-200 h-4 rounded w-1/2"></div>
-                <p className="text-xs text-blue-700 font-medium">Analyzing complaint with real AI model...</p>
+                <p className="text-xs text-[#000080] font-medium">Analyzing complaint with real AI model...</p>
               </div>
             ) : aiAnalysis && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <Badge 
-                    className={`text-xs font-semibold px-2.5 py-0.5 ${
-                      aiAnalysis.priority === 'critical' || aiAnalysis.priority === 'high' ? 'bg-red-100 text-red-800 border-red-200' :
-                      aiAnalysis.priority === 'medium' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
-                      'bg-green-100 text-green-800 border-green-200'
+                    className={`text-xs font-bold px-2.5 py-0.5 ${
+                      aiAnalysis.priority === 'critical' || aiAnalysis.priority === 'high' ? 'bg-red-100 text-[#D92D20] border border-red-300' :
+                      aiAnalysis.priority === 'medium' ? 'bg-[#FFF1E3] text-[#D97706] border border-amber-300' :
+                      'bg-[#EAF5E8] text-[#138808] border border-green-300'
                     }`}
                   >
                     {aiAnalysis.priority.toUpperCase()} PRIORITY
                   </Badge>
-                  <span className="text-xs font-medium text-blue-800 bg-blue-100/80 px-2 py-0.5 rounded">
+                  <span className="text-xs font-bold text-[#000080] bg-white px-2 py-0.5 rounded border border-[#000080]/20">
                     Confidence: {aiAnalysis.confidence}%
                   </span>
                 </div>
                 
-                <div className="text-sm space-y-1.5 bg-white/70 rounded p-3 border border-blue-100">
+                <div className="text-sm space-y-1.5 bg-white rounded-lg p-3 border border-[#E5E0D8]">
                   <div className="flex items-start justify-between">
-                    <span className="text-xs text-gray-500 font-medium">Category:</span>
-                    <span className="text-xs font-semibold text-gray-900 text-right">{aiAnalysis.category}</span>
+                    <span className="text-xs text-[#52606D] font-medium">Category:</span>
+                    <span className="text-xs font-bold text-[#17202A] text-right">{aiAnalysis.category}</span>
                   </div>
                   <div className="flex items-start justify-between">
-                    <span className="text-xs text-gray-500 font-medium">Department:</span>
-                    <span className="text-xs font-semibold text-blue-900 text-right">{aiAnalysis.suggestedDepartment}</span>
+                    <span className="text-xs text-[#52606D] font-medium">Department:</span>
+                    <span className="text-xs font-bold text-[#000080] text-right">{aiAnalysis.suggestedDepartment}</span>
                   </div>
                   <div className="flex items-start justify-between">
-                    <span className="text-xs text-gray-500 font-medium">Priority:</span>
-                    <span className="text-xs font-semibold text-gray-900 text-right capitalize">{aiAnalysis.priority}</span>
+                    <span className="text-xs text-[#52606D] font-medium">Priority:</span>
+                    <span className="text-xs font-bold text-[#17202A] text-right capitalize">{aiAnalysis.priority}</span>
                   </div>
                   <div className="flex items-start justify-between">
-                    <span className="text-xs text-gray-500 font-medium">Severity:</span>
-                    <span className="text-xs font-semibold text-orange-700 text-right">{aiAnalysis.severity}/10</span>
+                    <span className="text-xs text-[#52606D] font-medium">Severity:</span>
+                    <span className="text-xs font-bold text-[#D97706] text-right">{aiAnalysis.severity}/10</span>
                   </div>
                   <div className="flex items-start justify-between">
-                    <span className="text-xs text-gray-500 font-medium">Confidence:</span>
-                    <span className="text-xs font-semibold text-green-700 text-right">{aiAnalysis.confidence}%</span>
+                    <span className="text-xs text-[#52606D] font-medium">Confidence:</span>
+                    <span className="text-xs font-bold text-[#138808] text-right">{aiAnalysis.confidence}%</span>
                   </div>
                 </div>
                 
                 {aiAnalysis.riskFactors.length > 0 && (
-                  <div className="flex items-start gap-2 bg-amber-50/70 p-2.5 rounded border border-amber-200/60">
-                    <AlertTriangle className="w-4 h-4 text-orange-500 mt-0.5 flex-shrink-0" />
+                  <div className="flex items-start gap-2 bg-[#FFF1E3] p-2.5 rounded-lg border border-[#FF9933]/30">
+                    <AlertTriangle className="w-4 h-4 text-[#D97706] mt-0.5 flex-shrink-0" />
                     <div className="text-xs">
-                      <strong className="text-amber-900">Identified Risk Factors:</strong>
-                      <ul className="text-amber-800 mt-1 space-y-0.5">
+                      <strong className="text-[#17202A]">Identified Risk Factors:</strong>
+                      <ul className="text-[#52606D] mt-1 space-y-0.5">
                         {aiAnalysis.riskFactors.map((risk, index) => (
                           <li key={index}>• {risk}</li>
                         ))}
@@ -477,7 +480,7 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
                 {aiAnalysis.keywords.length > 0 && (
                   <div className="flex flex-wrap gap-1 pt-1">
                     {aiAnalysis.keywords.map((keyword, index) => (
-                      <Badge key={index} variant="secondary" className="text-[10px] px-1.5 py-0 bg-white/80 border">
+                      <Badge key={index} variant="secondary" className="text-[10px] px-1.5 py-0 bg-white text-[#000080] border border-[#000080]/20 font-medium">
                         {keyword}
                       </Badge>
                     ))}
@@ -489,24 +492,24 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
         )}
 
         {/* Auto-filled Location & Time */}
-        <div className="bg-gray-50 rounded-lg p-4 space-y-2">
-          <div className="flex items-center gap-2 text-sm">
-            <MapPin className="w-4 h-4 text-gray-500" />
-            <span className="text-gray-700">{t.location}:</span>
-            <span>{user.district}, {user.coordinates.lat.toFixed(4)}, {user.coordinates.lng.toFixed(4)}</span>
+        <div className="bg-[#EAF5E8] rounded-xl p-3.5 border border-[#138808]/30 space-y-2 shadow-2xs">
+          <div className="flex items-center gap-2 text-xs font-medium text-[#17202A]">
+            <MapPin className="w-4 h-4 text-[#138808] shrink-0" />
+            <span className="font-bold text-[#138808]">{t.location}:</span>
+            <span className="truncate">{user.district}, {user.coordinates.lat.toFixed(4)}, {user.coordinates.lng.toFixed(4)}</span>
           </div>
-          <div className="flex items-center gap-2 text-sm">
-            <Clock className="w-4 h-4 text-gray-500" />
-            <span className="text-gray-700">Time:</span>
+          <div className="flex items-center gap-2 text-xs font-medium text-[#17202A]">
+            <Clock className="w-4 h-4 text-[#52606D] shrink-0" />
+            <span className="font-bold text-[#52606D]">Time:</span>
             <span>{date} {time}</span>
           </div>
         </div>
 
         {/* Issue Type */}
         <div>
-          <label className="block text-sm mb-2">{t.issueType} *</label>
+          <label className="block text-sm font-bold text-[#17202A] mb-1.5">{t.issueType} *</label>
           <Select value={issueType} onValueChange={setIssueType}>
-            <SelectTrigger>
+            <SelectTrigger className="bg-white border-[#E5E0D8] text-sm text-[#17202A]">
               <SelectValue placeholder={`${t.issueType}...`} />
             </SelectTrigger>
             <SelectContent>
@@ -521,10 +524,15 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
         </div>
 
         {/* Severity Slider */}
-        <div>
-          <label className="block text-sm mb-2">
-            {t.severity}: {severity[0]}/10
-          </label>
+        <div className="bg-white p-3.5 rounded-xl border border-[#E5E0D8] shadow-2xs">
+          <div className="flex justify-between items-center mb-2">
+            <label className="text-sm font-bold text-[#17202A]">
+              {t.severity}
+            </label>
+            <span className="text-xs font-bold px-2 py-0.5 rounded bg-[#FFF1E3] text-[#D97706] border border-amber-200">
+              {severity[0]}/10
+            </span>
+          </div>
           <Slider
             value={severity}
             onValueChange={setSeverity}
@@ -533,22 +541,22 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
             step={1}
             className="w-full"
           />
-          <div className="flex justify-between text-xs text-gray-500 mt-1">
-            <span>Low</span>
-            <span>High</span>
+          <div className="flex justify-between text-xs font-medium text-[#52606D] mt-1.5">
+            <span>Low Severity</span>
+            <span>High Severity</span>
           </div>
         </div>
 
         {/* Submit Button */}
         <Button
           type="submit"
-          className="w-full flex items-center justify-center gap-2"
+          className="w-full flex items-center justify-center gap-2 bg-[#FF9933] hover:bg-[#e88825] text-[#17202A] font-bold py-3 text-base shadow-md disabled:bg-slate-200 disabled:text-slate-400"
           disabled={isSubmitting || !capturedPhoto || !issueType}
         >
           {isSubmitting ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Submitting Complaint...</span>
+              <Loader2 className="w-4 h-4 animate-spin text-[#17202A]" />
+              <span className="text-[#17202A] font-bold">Submitting Complaint...</span>
             </>
           ) : user.isOnline ? (
             t.submit

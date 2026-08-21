@@ -84,8 +84,8 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [currentScreen, setCurrentScreen] = useState<Screen>('home');
   const [user, setUser] = useState<User>({
-    district: 'Siliguri',
-    coordinates: { lat: 26.7271, lng: 88.3953 }, // Siliguri coordinates
+    district: 'Wadala, Mumbai',
+    coordinates: { lat: 19.0178, lng: 72.8478 }, // Wadala, Mumbai coordinates
     language: 'english',
     isOnline: true
   });
@@ -180,7 +180,7 @@ export default function App() {
           .insert({
             id: userId,
             display_name: metaName,
-            district: 'Siliguri',
+            district: 'Wadala, Mumbai',
             language: 'english',
             role: 'citizen',
           })

@@ -55,28 +55,30 @@ export function TechShowcase({ language }: TechShowcaseProps) {
   ];
 
   return (
-    <div className="p-4 space-y-4">
-      <div className="text-center mb-6">
-        <h2 className="text-xl font-bold text-primary mb-2">Technology Features</h2>
-        <p className="text-sm text-muted-foreground">
-          Powered by AI and Smart City Technologies
+    <div className="space-y-4">
+      <div className="text-center mb-4">
+        <h2 className="text-base font-bold text-[#000080]">Civic AI Tech Capabilities</h2>
+        <p className="text-xs text-[#52606D]">
+          Built with Gemini AI Vision, GPS Geo-Fencing, and Real-Time Sync
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4">
+      <div className="grid grid-cols-1 gap-3">
         {features.map((feature, index) => (
           <motion.div
             key={feature.title}
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.1 }}
+            transition={{ delay: index * 0.05 }}
           >
-            <Card className={`p-4 ${feature.color}`}>
+            <Card className="p-3.5 bg-white border-[#E5E0D8] rounded-xl shadow-2xs">
               <div className="flex items-start gap-3">
-                <feature.icon className={`w-6 h-6 ${feature.iconColor} flex-shrink-0 mt-1`} />
+                <div className="w-8 h-8 rounded-lg bg-[#EAF0FA] flex items-center justify-center shrink-0">
+                  <feature.icon className="w-4 h-4 text-[#000080]" />
+                </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-medium text-sm mb-1">{feature.title}</h3>
-                  <p className="text-xs opacity-80 leading-relaxed">
+                  <h3 className="font-bold text-xs text-[#17202A] mb-0.5">{feature.title}</h3>
+                  <p className="text-[11px] text-[#52606D] leading-relaxed">
                     {feature.description}
                   </p>
                 </div>
@@ -86,9 +88,9 @@ export function TechShowcase({ language }: TechShowcaseProps) {
         ))}
       </div>
 
-      <div className="text-center pt-4">
-        <Badge variant="outline" className="bg-gradient-to-r from-blue-50 to-purple-50">
-          Powered by team The Black Pearl
+      <div className="text-center pt-2">
+        <Badge variant="outline" className="bg-[#FFF1E3] text-[#D97706] border-[#FF9933]/30 font-bold text-[10px]">
+          Smart India Hackathon • Team The Black Pearl
         </Badge>
       </div>
     </div>

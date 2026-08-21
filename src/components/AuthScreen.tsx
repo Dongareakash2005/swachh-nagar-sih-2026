@@ -16,7 +16,7 @@ interface AuthScreenProps {
 
 export function AuthScreen({ 
   onAuthenticated, 
-  defaultDistrict = 'Siliguri', 
+  defaultDistrict = 'Wadala, Mumbai', 
   defaultLanguage = 'english' 
 }: AuthScreenProps) {
   const [isRegister, setIsRegister] = useState(false);
@@ -160,12 +160,16 @@ export function AuthScreen({
           transition={{ duration: 0.25 }}
         >
           {/* Header Banner */}
-          <div className="bg-primary text-primary-foreground p-6 text-center relative">
-            <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center mx-auto mb-3 backdrop-blur-sm">
-              <ShieldCheck className="w-7 h-7 text-white" />
+          <div className="bg-[#000080] text-white p-5 text-center relative border-b-4 border-b-[#FF9933]">
+            <div className="w-36 mx-auto mb-2 p-1.5 bg-white rounded-xl shadow-md">
+              <img 
+                src="/logo.svg" 
+                alt="CleanCity Logo" 
+                className="w-full h-auto object-contain"
+              />
             </div>
-            <h1 className="text-xl font-bold tracking-tight">Swachh Nagar</h1>
-            <p className="text-xs text-primary-foreground/80 mt-1">
+            <h1 className="text-xl font-bold tracking-tight text-white">CleanCity</h1>
+            <p className="text-xs text-[#FFF1E3] mt-0.5 font-medium">
               National Citizen Portal • SIH 2026
             </p>
           </div>
@@ -178,9 +182,9 @@ export function AuthScreen({
                 setIsRegister(false);
                 setErrorMessage(null);
               }}
-              className={`flex-1 py-3 text-xs font-semibold tracking-wide uppercase transition-colors ${
+              className={`flex-1 py-3 text-xs font-bold tracking-wide uppercase transition-colors ${
                 !isRegister 
-                  ? 'text-primary border-b-2 border-primary bg-white' 
+                  ? 'text-[#000080] border-b-2 border-[#FF9933] bg-white' 
                   : 'text-gray-500 hover:text-gray-900'
               }`}
             >
@@ -192,9 +196,9 @@ export function AuthScreen({
                 setIsRegister(true);
                 setErrorMessage(null);
               }}
-              className={`flex-1 py-3 text-xs font-semibold tracking-wide uppercase transition-colors ${
+              className={`flex-1 py-3 text-xs font-bold tracking-wide uppercase transition-colors ${
                 isRegister 
-                  ? 'text-primary border-b-2 border-primary bg-white' 
+                  ? 'text-[#000080] border-b-2 border-[#FF9933] bg-white' 
                   : 'text-gray-500 hover:text-gray-900'
               }`}
             >
@@ -311,11 +315,11 @@ export function AuthScreen({
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full h-11 font-semibold text-sm mt-1 flex items-center justify-center gap-2 rounded-lg"
+                className="w-full h-11 font-bold text-sm mt-1 flex items-center justify-center gap-2 rounded-lg bg-[#FF9933] hover:bg-[#e88825] text-slate-950 shadow-md disabled:bg-slate-200 disabled:text-slate-400"
               >
                 {loading ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin text-slate-950" />
                     <span>{isRegister ? 'Creating Account...' : 'Signing In...'}</span>
                   </>
                 ) : (
@@ -332,7 +336,7 @@ export function AuthScreen({
                   setIsRegister((prev) => !prev);
                   setErrorMessage(null);
                 }}
-                className="text-xs text-primary font-medium hover:underline"
+                className="text-xs text-[#000080] font-semibold hover:text-[#FF9933] hover:underline"
               >
                 {isRegister
                   ? 'Already have an account? Sign in'
