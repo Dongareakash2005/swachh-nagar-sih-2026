@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { toast } from 'sonner';
 import { Button } from './ui/button';
@@ -19,13 +19,16 @@ import {
   Users,
   Send,
   RefreshCw,
-  Info
+  Info,
+  ArrowRight,
+  Sparkle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import SIHBackground from './SIHBackground';
 
 interface AuthScreenProps {
   onAuthenticated: () => void;
+  onDemoLogin?: (role: AuthRole, email?: string, name?: string) => void;
   defaultDistrict?: string;
   defaultLanguage?: string;
 }
@@ -34,6 +37,7 @@ export type AuthRole = 'citizen' | 'admin';
 
 export function AuthScreen({ 
   onAuthenticated, 
+  onDemoLogin,
   defaultDistrict = 'Wadala, Mumbai', 
   defaultLanguage = 'english' 
 }: AuthScreenProps) {
@@ -45,12 +49,39 @@ export function AuthScreen({
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [resendingEmail, setResendingEmail] = useState(false);
+  const [checkingVerification, setCheckingVerification] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [emailNotConfirmed, setEmailNotConfirmed] = useState(false);
   const [unconfirmedEmail, setUnconfirmedEmail] = useState<string>('');
   const [resendCooldown, setResendCooldown] = useState(0);
 
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
   const isCitizen = authRole === 'citizen';
+
+  // Cleanup timer on unmount
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+      }
+    };
+  }, []);
+
+  const startCooldownTimer = (seconds: number) => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+    }
+    setResendCooldown(seconds);
+    timerRef.current = setInterval(() => {
+      setResendCooldown((prev) => {
+        if (prev <= 1) {
+          if (timerRef.current) clearInterval(timerRef.current);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  };
 
   const formatAuthError = (err: any): string => {
     if (!err) return 'Authentication failed. Please try again.';
@@ -62,11 +93,16 @@ export function AuthScreen({
     if (msg.includes('invalid login credentials') || msg.includes('invalid credentials')) {
       return 'Invalid email or password. Please check your credentials and try again.';
     }
-    if (msg.includes('email not confirmed')) {
+    if (msg.includes('email not confirmed') || msg.includes('not confirmed')) {
       return 'Your email has not been verified yet. Please check your inbox or click "Resend Confirmation Email" below.';
     }
     if (msg.includes('password should be at least') || msg.includes('weak password')) {
       return 'Password must be at least 6 characters long.';
+    }
+    if (msg.includes('security purposes') || msg.includes('only request this after')) {
+      const match = (err.message || String(err)).match(/after\s+(\d+)\s+seconds?/i) || (err.message || String(err)).match(/(\d+)\s+seconds?/i);
+      const secs = match ? match[1] : 'a few';
+      return `For security, please wait ${secs}s before requesting another confirmation link.`;
     }
     if (msg.includes('rate limit') || msg.includes('too many requests')) {
       return 'Too many attempts. Please wait a moment before trying again.';
@@ -84,6 +120,11 @@ export function AuthScreen({
       return;
     }
 
+    if (resendCooldown > 0) {
+      toast.info(`Please wait ${resendCooldown} seconds before requesting another email.`);
+      return;
+    }
+
     setResendingEmail(true);
     try {
       const redirectUrl = typeof window !== 'undefined' ? window.location.origin : undefined;
@@ -97,25 +138,69 @@ export function AuthScreen({
 
       if (error) throw error;
 
-      toast.success(`Verification link sent to ${emailToUse}! Please check your inbox and spam folder.`);
-      
-      // Start a 60-second cooldown
-      setResendCooldown(60);
-      const interval = setInterval(() => {
-        setResendCooldown((prev) => {
-          if (prev <= 1) {
-            clearInterval(interval);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
+      toast.success(`Verification link sent to ${emailToUse}! Please check your inbox & spam folder.`);
+      startCooldownTimer(60);
     } catch (err: any) {
-      console.error('Error resending confirmation:', err);
-      const msg = err.message || 'Failed to resend confirmation email.';
-      toast.error(msg);
+      const rawMsg = err.message || String(err);
+      console.warn('Resend confirmation feedback:', rawMsg);
+      const match = rawMsg.match(/after\s+(\d+)\s+seconds?/i) || rawMsg.match(/(\d+)\s+seconds?/i);
+      if (match && match[1]) {
+        const secs = parseInt(match[1], 10);
+        startCooldownTimer(secs);
+        toast.info(`For security purposes, please wait ${secs}s before requesting another link.`);
+      } else {
+        toast.error(formatAuthError(err));
+      }
     } finally {
       setResendingEmail(false);
+    }
+  };
+
+  const handleCheckVerification = async () => {
+    const emailToUse = unconfirmedEmail || email.trim();
+    const pwdToUse = password;
+
+    if (!emailToUse) {
+      toast.error('Please provide your email address.');
+      return;
+    }
+
+    setCheckingVerification(true);
+    try {
+      if (pwdToUse) {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: emailToUse,
+          password: pwdToUse,
+        });
+
+        if (error) {
+          const errMsg = (error.message || '').toLowerCase();
+          if (errMsg.includes('email not confirmed') || errMsg.includes('not confirmed')) {
+            toast.info('Email is not verified yet. Please check your inbox and click the confirmation link.');
+            return;
+          }
+          throw error;
+        }
+
+        if (data.session) {
+          toast.success('Email verified successfully! Welcome back.');
+          onAuthenticated();
+          return;
+        }
+      } else {
+        // Check current session
+        const { data } = await supabase.auth.getSession();
+        if (data?.session) {
+          toast.success('Session verified!');
+          onAuthenticated();
+        } else {
+          toast.info('Please enter your password above and click Sign In after confirming your email.');
+        }
+      }
+    } catch (err: any) {
+      toast.error(formatAuthError(err));
+    } finally {
+      setCheckingVerification(false);
     }
   };
 
@@ -191,6 +276,7 @@ export function AuthScreen({
             // Email confirmation is required by Supabase project settings
             setEmailNotConfirmed(true);
             setUnconfirmedEmail(trimmedEmail);
+            startCooldownTimer(60);
             toast.info('Account created! A confirmation email has been sent to your address.');
             setIsRegister(false);
           }
@@ -206,6 +292,8 @@ export function AuthScreen({
           if (errMsg.includes('email not confirmed') || errMsg.includes('not confirmed')) {
             setEmailNotConfirmed(true);
             setUnconfirmedEmail(trimmedEmail);
+            toast.info('Email confirmation required. Please check your inbox or resend verification.');
+            return;
           }
           throw error;
         }
@@ -220,7 +308,7 @@ export function AuthScreen({
         }
       }
     } catch (err: any) {
-      console.error('Supabase Auth error:', err);
+      console.warn('Supabase Auth warning/error:', err);
       const friendlyMsg = formatAuthError(err);
       setErrorMessage(friendlyMsg);
       toast.error(friendlyMsg);
@@ -398,50 +486,88 @@ export function AuthScreen({
             <AnimatePresence>
               {emailNotConfirmed && (
                 <motion.div 
-                  className="bg-[#FFFBEB] border-2 border-[#F59E0B] rounded-xl p-3.5 space-y-2.5 text-xs text-[#92400E] shadow-sm"
+                  className="bg-[#FFFBEB] border-2 border-[#F59E0B] rounded-xl p-4 space-y-3 text-xs text-[#92400E] shadow-sm"
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, height: 0 }}
                 >
-                  <div className="flex items-start gap-2">
-                    <Mail className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-2.5">
+                    <div className="p-1.5 bg-[#FEF3C7] rounded-lg border border-[#F59E0B]/30 text-[#D97706] shrink-0 mt-0.5">
+                      <Mail className="w-4 h-4" />
+                    </div>
                     <div className="flex-1">
-                      <div className="font-bold text-sm text-[#78350F]">Email Confirmation Required</div>
-                      <p className="mt-0.5 text-[#92400E] leading-relaxed">
-                        Supabase requires email verification before signing in for <span className="font-bold underline text-[#78350F]">{unconfirmedEmail || email || 'your account'}</span>. Please check your email inbox and click the verification link.
+                      <div className="font-bold text-sm text-[#78350F] flex items-center justify-between">
+                        <span>Email Confirmation Required</span>
+                      </div>
+                      <p className="mt-1 text-[#92400E] leading-relaxed">
+                        A verification link was sent to <span className="font-bold underline text-[#78350F]">{unconfirmedEmail || email || 'your email'}</span>. Please check your inbox (and spam folder) and click the link to activate your account.
                       </p>
                     </div>
                   </div>
 
-                  <div className="pt-1 flex flex-col gap-1.5">
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => handleResendConfirmation()}
-                      disabled={resendingEmail || resendCooldown > 0}
-                      className="w-full h-8 text-xs font-bold bg-[#D97706] hover:bg-[#B45309] text-white flex items-center justify-center gap-1.5 rounded-lg shadow-xs"
-                    >
-                      {resendingEmail ? (
-                        <>
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          <span>Sending Confirmation Link...</span>
-                        </>
-                      ) : resendCooldown > 0 ? (
-                        <>
-                          <RefreshCw className="w-3.5 h-3.5" />
-                          <span>Resend in {resendCooldown}s</span>
-                        </>
-                      ) : (
-                        <>
-                          <Send className="w-3.5 h-3.5" />
-                          <span>Resend Confirmation Email</span>
-                        </>
-                      )}
-                    </Button>
+                  <div className="pt-1 flex flex-col gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => handleResendConfirmation()}
+                        disabled={resendingEmail || resendCooldown > 0}
+                        className="w-full h-8 text-xs font-bold bg-[#D97706] hover:bg-[#B45309] text-white flex items-center justify-center gap-1.5 rounded-lg shadow-xs disabled:opacity-60"
+                      >
+                        {resendingEmail ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <span>Sending Link...</span>
+                          </>
+                        ) : resendCooldown > 0 ? (
+                          <>
+                            <RefreshCw className="w-3.5 h-3.5" />
+                            <span>Resend ({resendCooldown}s)</span>
+                          </>
+                        ) : (
+                          <>
+                            <Send className="w-3.5 h-3.5" />
+                            <span>Resend Verification</span>
+                          </>
+                        )}
+                      </Button>
 
-                    <p className="text-[10px] text-[#A16207] text-center">
-                      💡 Tip: Also check your spam / junk folder if you don't see the email immediately.
-                    </p>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={handleCheckVerification}
+                        disabled={checkingVerification}
+                        className="w-full h-8 text-xs font-bold border-[#D97706]/40 text-[#78350F] hover:bg-[#FEF3C7] flex items-center justify-center gap-1.5 rounded-lg"
+                      >
+                        {checkingVerification ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#78350F]" />
+                            <span>Checking...</span>
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#138808]" />
+                            <span>I've Confirmed, Sign In</span>
+                          </>
+                        )}
+                      </Button>
+                    </div>
+
+                    {/* Quick Demo Mode bypass if email server is slow or offline */}
+                    {onDemoLogin && (
+                      <div className="pt-1 border-t border-[#F59E0B]/20 flex items-center justify-between">
+                        <span className="text-[10px] text-[#A16207]">Waiting for email?</span>
+                        <button
+                          type="button"
+                          onClick={() => onDemoLogin(authRole, unconfirmedEmail || email, displayName)}
+                          className="text-[11px] font-bold text-[#000080] hover:underline flex items-center gap-1"
+                        >
+                          <Sparkles className="w-3 h-3 text-[#FF9933]" />
+                          <span>Explore in Demo Mode &rarr;</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </motion.div>
               )}
@@ -607,6 +733,21 @@ export function AuthScreen({
                   ? 'Already have an account? Sign in'
                   : "Don't have an account? Create one"}
               </button>
+
+              {onDemoLogin && (
+                <div className="pt-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onDemoLogin(authRole, email, displayName)}
+                    className="w-full text-xs font-semibold text-[#000080] hover:bg-black/5 flex items-center justify-center gap-1.5 h-8"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-[#FF9933]" />
+                    <span>Quick Preview as {isCitizen ? 'Citizen' : 'Officer'} (Demo Access)</span>
+                  </Button>
+                </div>
+              )}
 
               <div className={`p-2 rounded-lg text-[11px] flex items-center justify-center gap-1.5 border ${
                 isCitizen

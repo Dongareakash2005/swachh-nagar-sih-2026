@@ -92,6 +92,7 @@ export default function App() {
   const [reports, setReports] = useState<Report[]>([]);
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(true);
+  const [isDemoGuest, setIsDemoGuest] = useState(false);
 
   // App initialization & Supabase Auth state synchronization
   useEffect(() => {
@@ -373,6 +374,7 @@ export default function App() {
     try {
       await supabase.auth.signOut();
       setSession(null);
+      setIsDemoGuest(false);
       setUser(prev => ({
         ...prev,
         id: undefined,
@@ -384,8 +386,32 @@ export default function App() {
       toast.success('Signed out successfully.');
     } catch (err: any) {
       console.error('Sign out error:', err);
-      toast.error('Failed to sign out. Please try again.');
+      setIsDemoGuest(false);
+      setSession(null);
+      toast.success('Signed out successfully.');
     }
+  };
+
+  const handleDemoLogin = (role: 'citizen' | 'admin', demoEmail?: string, demoName?: string) => {
+    setIsDemoGuest(true);
+    const guestId = `guest-${Date.now().toString(36)}`;
+    const guestEmail = demoEmail || (role === 'admin' ? 'officer.demo@ward.gov.in' : 'citizen.demo@swachhnagar.in');
+    const guestName = demoName || (role === 'admin' ? 'Municipal Officer (Officer In-Charge)' : 'Rahul Sharma (Citizen)');
+    
+    setUser((prev) => ({
+      ...prev,
+      id: guestId,
+      email: guestEmail,
+      displayName: guestName,
+      role: role,
+      isAdmin: role === 'admin',
+    }));
+
+    toast.success(
+      role === 'admin' 
+        ? 'Municipal Authority Dashboard active' 
+        : 'Welcome to Swachh Nagar Citizen Portal'
+    );
   };
 
   const handleUpvote = (reportId: string) => {
@@ -445,8 +471,8 @@ export default function App() {
     );
   }
 
-  // If citizen is NOT authenticated with Supabase Auth, display real AuthScreen
-  if (!session) {
+  // If citizen is NOT authenticated with Supabase Auth and not in demo guest mode, display real AuthScreen
+  if (!session && !isDemoGuest) {
     return (
       <div className="min-h-screen bg-background w-full relative">
         <AuthScreen 
@@ -457,6 +483,7 @@ export default function App() {
               syncUserFromSession(data.session);
             }
           }}
+          onDemoLogin={handleDemoLogin}
           defaultDistrict={user.district}
           defaultLanguage={user.language}
         />
