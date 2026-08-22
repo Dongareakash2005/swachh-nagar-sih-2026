@@ -204,367 +204,379 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
   const { date, time } = getCurrentDateTime();
 
   return (
-    <div className="min-h-screen bg-[#F8F6F2] text-[#17202A]">
-      {/* Header */}
-      <div className="bg-white border-b border-[#E5E0D8] sticky top-0 z-40 shadow-xs">
-        <div className="flex items-center justify-between p-4">
-          <Button variant="ghost" size="sm" onClick={onCancel} className="text-[#52606D] hover:text-[#000080] font-bold text-xs">
-            <X className="w-4 h-4 mr-1.5" />
-            {t.cancel}
-          </Button>
-          <h1 className="text-lg font-bold text-[#000080]">{t.report}</h1>
-          <div className="w-16"></div>
-        </div>
-      </div>
-
-      <form onSubmit={handleSubmit} className="p-4 space-y-5">
-        {/* Camera Section */}
-        <div>
-          <label className="block text-sm font-bold text-[#17202A] mb-1.5">{t.capturePhoto} *</label>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="hidden"
-            onChange={handleImageFileChange}
-          />
-          <div className="relative">
-            {!capturedPhoto ? (
-              <motion.div
-                className="aspect-video bg-white rounded-xl border-2 border-dashed border-[#000080]/30 flex flex-col items-center justify-center cursor-pointer hover:bg-[#EAF0FA]/40 transition-colors shadow-2xs"
-                onClick={triggerCameraPicker}
-                whileTap={{ scale: 0.98 }}
-              >
-                <div className="w-12 h-12 rounded-full bg-[#EAF0FA] flex items-center justify-center mb-2">
-                  <Camera className="w-6 h-6 text-[#000080]" />
-                </div>
-                <p className="text-sm font-bold text-[#000080]">{t.capturePhoto}</p>
-                <p className="text-xs text-[#52606D] mt-0.5">Tap to capture or upload photo</p>
-              </motion.div>
-            ) : (
-              <div className="relative aspect-video">
-                <ImageWithFallback
-                  src={capturedPhoto}
-                  alt="Captured photo"
-                  className="w-full h-full object-cover rounded-xl border border-[#E5E0D8]"
-                />
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  className="absolute top-2 right-2 bg-[#D92D20] text-white rounded-full w-8 h-8 p-0 flex items-center justify-center shadow-md"
-                  onClick={handleRemovePhoto}
-                >
-                  <X className="w-4 h-4" />
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Description */}
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label className="block text-sm font-bold text-[#17202A]">
-              {t.description} *
-            </label>
-            {description.trim().length >= 5 && !isAnalyzing && (
-              <button
-                type="button"
-                onClick={() => runAiAnalysis(description)}
-                className="text-xs text-[#000080] hover:text-[#FF9933] flex items-center gap-1 font-bold"
-              >
-                <RefreshCw className="w-3 h-3" />
-                {aiAnalysis ? 'Re-analyze' : 'Analyze with AI'}
-              </button>
-            )}
-          </div>
-          <Textarea
-            placeholder={`${t.description}... (e.g., There is a huge pothole on the main road and water is collecting there)`}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            rows={3}
-            className="bg-white border-[#E5E0D8] text-[#17202A] placeholder:text-[#6B7280] focus-visible:ring-2 focus-visible:ring-[#FF9933]"
-          />
-        </div>
-
-        {/* Complaint Language Selection */}
-        <div className="bg-white rounded-xl p-3.5 border border-[#E5E0D8] space-y-2 shadow-2xs">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Languages className="w-4 h-4 text-[#000080]" />
-              <label className="text-xs font-bold text-[#17202A]">Complaint Language</label>
-            </div>
-            <Select
-              value={isOtherComplaintLang ? 'others' : complaintLanguage}
-              onValueChange={(val) => {
-                if (val === 'others') {
-                  setIsOtherComplaintLang(true);
-                  setComplaintLanguage('others');
-                } else {
-                  setIsOtherComplaintLang(false);
-                  setComplaintLanguage(val);
-                }
-              }}
+    <div className="min-h-screen bg-[#F4F9F2] text-[#17202A] w-full py-2 sm:py-6">
+      <div className="max-w-3xl mx-auto px-4">
+        {/* Header Card */}
+        <div className="bg-[#000080] text-white rounded-2xl p-4 sm:p-5 mb-6 shadow-md border-b-4 border-[#138808] flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={onCancel} 
+              className="text-[#EAF5E8] hover:text-white hover:bg-white/10 font-bold text-xs"
             >
-              <SelectTrigger className="w-auto bg-[#F8F6F2] border-[#E5E0D8] text-xs h-8 font-medium">
-                <SelectValue placeholder="Select Language" />
-              </SelectTrigger>
-              <SelectContent>
-                {languageOptions.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.value === 'others' && customComplaintLanguage && isOtherComplaintLang
-                      ? `Others (${customComplaintLanguage})`
-                      : opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              <X className="w-4 h-4 mr-1.5" />
+              {t.cancel}
+            </Button>
+            <h1 className="text-xl font-bold text-white tracking-tight">{t.report}</h1>
           </div>
-
-          {/* When Others is selected */}
-          {isOtherComplaintLang && (
-            <div className="pt-2 border-t border-[#E5E0D8] mt-2 space-y-1.5">
-              <label className="block text-xs font-medium text-[#52606D]">
-                Which language would you like to use?
-              </label>
-              <Input
-                type="text"
-                placeholder="Enter your language"
-                value={customComplaintLanguage}
-                onChange={(e) => setCustomComplaintLanguage(e.target.value)}
-                className="h-8 text-xs bg-[#F8F6F2] border-[#E5E0D8]"
-              />
-            </div>
-          )}
+          <div className="text-right">
+            <span className="text-xs bg-[#EAF5E8] text-[#0B6B06] px-2.5 py-1 rounded-md font-bold">
+              {user.district || 'Civic Grievance'}
+            </span>
+          </div>
         </div>
 
-        {/* Voice Note */}
-        <div>
-          <label className="block text-sm font-bold text-[#17202A] mb-1.5">
-            {t.recordVoiceNote} ({t.optional})
-          </label>
-          <VoiceRecorder 
-            onRecordingComplete={(hasRec, audioBlob, finalTranscript) => {
-              setHasVoiceNote(hasRec);
-              setRecordedVoiceBlob(audioBlob || null);
-              if (finalTranscript && finalTranscript.trim()) {
-                const cleanTrans = finalTranscript.trim();
-                setDescription(prev => {
-                  const cleanPrev = prev.trim();
-                  if (!cleanPrev) return cleanTrans;
-                  if (cleanPrev.includes(cleanTrans)) return cleanPrev;
-                  return `${cleanPrev}\n${cleanTrans}`;
-                });
-                // Trigger real AI analysis immediately upon voice transcription
-                runAiAnalysis(cleanTrans);
-              }
-            }}
-            onTranscriptUpdate={(liveTranscript) => {
-              if (liveTranscript && liveTranscript.trim()) {
-                setDescription(prev => {
-                  const cleanTrans = liveTranscript.trim();
-                  if (!prev.trim()) {
-                    return cleanTrans;
-                  }
-                  return prev;
-                });
-              }
-            }}
-            language={isOtherComplaintLang ? (customComplaintLanguage || 'others') : complaintLanguage}
-          />
-        </div>
-
-        {/* AI Analysis Section */}
-        {(aiAnalysis || isAnalyzing || aiError) && (
-          <div className="bg-[#EAF0FA] rounded-xl p-4 border border-[#000080]/20 shadow-2xs">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Brain className="w-5 h-5 text-[#000080]" />
-                <h3 className="font-bold text-[#000080] text-sm">AI Classification</h3>
-              </div>
-              {isAnalyzing && (
-                <div className="flex items-center gap-1.5 text-xs text-[#000080] font-bold">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FF9933]" />
-                  <span>Analyzing complaint...</span>
+        <form onSubmit={handleSubmit} className="space-y-6 bg-[#FAFBF8] rounded-2xl p-4 sm:p-8 border border-[#138808]/20 shadow-sm">
+          {/* Camera Section */}
+          <div>
+            <label className="block text-sm font-bold text-[#000080] mb-2">{t.capturePhoto} *</label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={handleImageFileChange}
+            />
+            <div className="relative">
+              {!capturedPhoto ? (
+                <motion.div
+                  className="aspect-video max-h-72 bg-[#EAF5E8]/60 rounded-xl border-2 border-dashed border-[#138808]/40 flex flex-col items-center justify-center cursor-pointer hover:bg-[#EAF5E8] transition-colors shadow-2xs"
+                  onClick={triggerCameraPicker}
+                  whileTap={{ scale: 0.99 }}
+                >
+                  <div className="w-14 h-14 rounded-full bg-[#138808]/10 flex items-center justify-center mb-2 border border-[#138808]/20">
+                    <Camera className="w-7 h-7 text-[#138808]" />
+                  </div>
+                  <p className="text-sm font-bold text-[#000080]">{t.capturePhoto}</p>
+                  <p className="text-xs text-[#52606D] mt-0.5">Click or tap to capture or upload evidence</p>
+                </motion.div>
+              ) : (
+                <div className="relative aspect-video max-h-72">
+                  <ImageWithFallback
+                    src={capturedPhoto}
+                    alt="Captured photo"
+                    className="w-full h-full object-cover rounded-xl border border-[#138808]/30 shadow-xs"
+                  />
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    className="absolute top-3 right-3 bg-[#D92D20] text-white rounded-full w-8 h-8 p-0 flex items-center justify-center shadow-md hover:bg-red-700"
+                    onClick={handleRemovePhoto}
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
                 </div>
               )}
             </div>
+          </div>
 
-            {/* Error state */}
-            {aiError && !isAnalyzing && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-xs text-[#D92D20] space-y-2">
-                <div className="flex items-start gap-1.5">
-                  <AlertTriangle className="w-4 h-4 text-[#D92D20] shrink-0 mt-0.5" />
-                  <div>
-                    <span className="font-bold">AI Analysis Notice:</span> {aiError}
-                  </div>
-                </div>
-                <Button
+          {/* Description */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <label className="block text-sm font-bold text-[#000080]">
+                {t.description} *
+              </label>
+              {description.trim().length >= 5 && !isAnalyzing && (
+                <button
                   type="button"
-                  size="sm"
-                  variant="outline"
-                  className="text-xs h-7 border-red-300 text-[#D92D20] hover:bg-red-100 font-bold"
                   onClick={() => runAiAnalysis(description)}
+                  className="text-xs text-[#138808] hover:text-[#0B6B06] flex items-center gap-1 font-bold bg-[#EAF5E8] px-2.5 py-1 rounded-md border border-[#138808]/30"
                 >
-                  <RefreshCw className="w-3 h-3 mr-1" /> Retry AI Analysis
-                </Button>
+                  <RefreshCw className="w-3 h-3" />
+                  {aiAnalysis ? 'Re-analyze with AI' : 'Analyze with AI'}
+                </button>
+              )}
+            </div>
+            <Textarea
+              placeholder={`${t.description}... (e.g., Severe waterlogging near railway underpass causing traffic halt)`}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={4}
+              className="bg-[#F4F9F2] border-[#138808]/30 text-[#17202A] placeholder:text-[#52606D] focus-visible:ring-2 focus-visible:ring-[#138808] rounded-xl font-medium"
+            />
+          </div>
+
+          {/* Complaint Language Selection */}
+          <div className="bg-[#EAF5E8]/70 rounded-xl p-4 border border-[#138808]/30 space-y-2 shadow-2xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Languages className="w-4 h-4 text-[#000080]" />
+                <label className="text-xs font-bold text-[#000080]">Complaint Language</label>
+              </div>
+              <Select
+                value={isOtherComplaintLang ? 'others' : complaintLanguage}
+                onValueChange={(val) => {
+                  if (val === 'others') {
+                    setIsOtherComplaintLang(true);
+                    setComplaintLanguage('others');
+                  } else {
+                    setIsOtherComplaintLang(false);
+                    setComplaintLanguage(val);
+                  }
+                }}
+              >
+                <SelectTrigger className="w-full sm:w-48 bg-[#EAF5E8] border-[#138808]/30 text-xs h-9 font-medium">
+                  <SelectValue placeholder="Select Language" />
+                </SelectTrigger>
+                <SelectContent>
+                  {languageOptions.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.value === 'others' && customComplaintLanguage && isOtherComplaintLang
+                        ? `Others (${customComplaintLanguage})`
+                        : opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* When Others is selected */}
+            {isOtherComplaintLang && (
+              <div className="pt-2 border-t border-[#138808]/20 mt-2 space-y-1.5">
+                <label className="block text-xs font-medium text-[#52606D]">
+                  Which language would you like to use?
+                </label>
+                <Input
+                  type="text"
+                  placeholder="Enter your language"
+                  value={customComplaintLanguage}
+                  onChange={(e) => setCustomComplaintLanguage(e.target.value)}
+                  className="h-9 text-xs bg-[#EAF5E8] border-[#138808]/30"
+                />
               </div>
             )}
-            
-            {isAnalyzing ? (
-              <div className="space-y-2.5 py-1">
+          </div>
+
+          {/* Voice Note */}
+          <div>
+            <label className="block text-sm font-bold text-[#000080] mb-2">
+              {t.recordVoiceNote} ({t.optional})
+            </label>
+            <VoiceRecorder 
+              onRecordingComplete={(hasRec, audioBlob, finalTranscript) => {
+                setHasVoiceNote(hasRec);
+                setRecordedVoiceBlob(audioBlob || null);
+                if (finalTranscript && finalTranscript.trim()) {
+                  const cleanTrans = finalTranscript.trim();
+                  setDescription(prev => {
+                    const cleanPrev = prev.trim();
+                    if (!cleanPrev) return cleanTrans;
+                    if (cleanPrev.includes(cleanTrans)) return cleanPrev;
+                    return `${cleanPrev}\n${cleanTrans}`;
+                  });
+                  // Trigger real AI analysis immediately upon voice transcription
+                  runAiAnalysis(cleanTrans);
+                }
+              }}
+              onTranscriptUpdate={(liveTranscript) => {
+                if (liveTranscript && liveTranscript.trim()) {
+                  setDescription(prev => {
+                    const cleanTrans = liveTranscript.trim();
+                    if (!prev.trim()) {
+                      return cleanTrans;
+                    }
+                    return prev;
+                  });
+                }
+              }}
+              language={isOtherComplaintLang ? (customComplaintLanguage || 'others') : complaintLanguage}
+            />
+          </div>
+
+          {/* AI Analysis Section */}
+          {(aiAnalysis || isAnalyzing || aiError) && (
+            <div className="bg-[#EAF0FA] rounded-xl p-4 sm:p-5 border border-[#000080]/25 shadow-sm">
+              <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <div className="animate-pulse bg-blue-200 h-4 rounded w-1/3"></div>
-                  <div className="animate-pulse bg-blue-200 h-4 rounded w-1/4"></div>
+                  <Brain className="w-5 h-5 text-[#000080]" />
+                  <h3 className="font-bold text-[#000080] text-sm sm:text-base">AI Classification & Triage</h3>
                 </div>
-                <div className="animate-pulse bg-blue-200 h-4 rounded w-3/4"></div>
-                <div className="animate-pulse bg-blue-200 h-4 rounded w-1/2"></div>
-                <p className="text-xs text-[#000080] font-medium">Analyzing complaint with real AI model...</p>
+                {isAnalyzing && (
+                  <div className="flex items-center gap-1.5 text-xs text-[#000080] font-bold bg-[#FAFBF8] px-2.5 py-1 rounded-md">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#138808]" />
+                    <span>Analyzing grievance...</span>
+                  </div>
+                )}
               </div>
-            ) : aiAnalysis && (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <Badge 
-                    className={`text-xs font-bold px-2.5 py-0.5 ${
-                      aiAnalysis.priority === 'critical' || aiAnalysis.priority === 'high' ? 'bg-red-100 text-[#D92D20] border border-red-300' :
-                      aiAnalysis.priority === 'medium' ? 'bg-[#FFF1E3] text-[#D97706] border border-amber-300' :
-                      'bg-[#EAF5E8] text-[#138808] border border-green-300'
-                    }`}
-                  >
-                    {aiAnalysis.priority.toUpperCase()} PRIORITY
-                  </Badge>
-                  <span className="text-xs font-bold text-[#000080] bg-white px-2 py-0.5 rounded border border-[#000080]/20">
-                    Confidence: {aiAnalysis.confidence}%
-                  </span>
-                </div>
-                
-                <div className="text-sm space-y-1.5 bg-white rounded-lg p-3 border border-[#E5E0D8]">
-                  <div className="flex items-start justify-between">
-                    <span className="text-xs text-[#52606D] font-medium">Category:</span>
-                    <span className="text-xs font-bold text-[#17202A] text-right">{aiAnalysis.category}</span>
-                  </div>
-                  <div className="flex items-start justify-between">
-                    <span className="text-xs text-[#52606D] font-medium">Department:</span>
-                    <span className="text-xs font-bold text-[#000080] text-right">{aiAnalysis.suggestedDepartment}</span>
-                  </div>
-                  <div className="flex items-start justify-between">
-                    <span className="text-xs text-[#52606D] font-medium">Priority:</span>
-                    <span className="text-xs font-bold text-[#17202A] text-right capitalize">{aiAnalysis.priority}</span>
-                  </div>
-                  <div className="flex items-start justify-between">
-                    <span className="text-xs text-[#52606D] font-medium">Severity:</span>
-                    <span className="text-xs font-bold text-[#D97706] text-right">{aiAnalysis.severity}/10</span>
-                  </div>
-                  <div className="flex items-start justify-between">
-                    <span className="text-xs text-[#52606D] font-medium">Confidence:</span>
-                    <span className="text-xs font-bold text-[#138808] text-right">{aiAnalysis.confidence}%</span>
-                  </div>
-                </div>
-                
-                {aiAnalysis.riskFactors.length > 0 && (
-                  <div className="flex items-start gap-2 bg-[#FFF1E3] p-2.5 rounded-lg border border-[#FF9933]/30">
-                    <AlertTriangle className="w-4 h-4 text-[#D97706] mt-0.5 flex-shrink-0" />
-                    <div className="text-xs">
-                      <strong className="text-[#17202A]">Identified Risk Factors:</strong>
-                      <ul className="text-[#52606D] mt-1 space-y-0.5">
-                        {aiAnalysis.riskFactors.map((risk, index) => (
-                          <li key={index}>• {risk}</li>
-                        ))}
-                      </ul>
+
+              {/* Error state */}
+              {aiError && !isAnalyzing && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-xs text-[#D92D20] space-y-2">
+                  <div className="flex items-start gap-1.5">
+                    <AlertTriangle className="w-4 h-4 text-[#D92D20] shrink-0 mt-0.5" />
+                    <div>
+                      <span className="font-bold">AI Analysis Notice:</span> {aiError}
                     </div>
                   </div>
-                )}
-                
-                {aiAnalysis.keywords.length > 0 && (
-                  <div className="flex flex-wrap gap-1 pt-1">
-                    {aiAnalysis.keywords.map((keyword, index) => (
-                      <Badge key={index} variant="secondary" className="text-[10px] px-1.5 py-0 bg-white text-[#000080] border border-[#000080]/20 font-medium">
-                        {keyword}
-                      </Badge>
-                    ))}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="text-xs h-7 border-red-300 text-[#D92D20] hover:bg-red-100 font-bold"
+                    onClick={() => runAiAnalysis(description)}
+                  >
+                    <RefreshCw className="w-3 h-3 mr-1" /> Retry AI Analysis
+                  </Button>
+                </div>
+              )}
+              
+              {isAnalyzing ? (
+                <div className="space-y-2.5 py-2">
+                  <div className="flex items-center gap-2">
+                    <div className="animate-pulse bg-blue-200 h-4 rounded w-1/3"></div>
+                    <div className="animate-pulse bg-blue-200 h-4 rounded w-1/4"></div>
                   </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Auto-filled Location & Time */}
-        <div className="bg-[#EAF5E8] rounded-xl p-3.5 border border-[#138808]/30 space-y-2 shadow-2xs">
-          <div className="flex items-center gap-2 text-xs font-medium text-[#17202A]">
-            <MapPin className="w-4 h-4 text-[#138808] shrink-0" />
-            <span className="font-bold text-[#138808]">{t.location}:</span>
-            <span className="truncate">{user.district}, {user.coordinates.lat.toFixed(4)}, {user.coordinates.lng.toFixed(4)}</span>
-          </div>
-          <div className="flex items-center gap-2 text-xs font-medium text-[#17202A]">
-            <Clock className="w-4 h-4 text-[#52606D] shrink-0" />
-            <span className="font-bold text-[#52606D]">Time:</span>
-            <span>{date} {time}</span>
-          </div>
-        </div>
-
-        {/* Issue Type */}
-        <div>
-          <label className="block text-sm font-bold text-[#17202A] mb-1.5">{t.issueType} *</label>
-          <Select value={issueType} onValueChange={setIssueType}>
-            <SelectTrigger className="bg-white border-[#E5E0D8] text-sm text-[#17202A]">
-              <SelectValue placeholder={`${t.issueType}...`} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="road">{t.road}</SelectItem>
-              <SelectItem value="garbage">{t.garbage}</SelectItem>
-              <SelectItem value="water">{t.water}</SelectItem>
-              <SelectItem value="streetlight">{t.streetlight}</SelectItem>
-              <SelectItem value="drainage">Drainage</SelectItem>
-              <SelectItem value="other">{t.other}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Severity Slider */}
-        <div className="bg-white p-3.5 rounded-xl border border-[#E5E0D8] shadow-2xs">
-          <div className="flex justify-between items-center mb-2">
-            <label className="text-sm font-bold text-[#17202A]">
-              {t.severity}
-            </label>
-            <span className="text-xs font-bold px-2 py-0.5 rounded bg-[#FFF1E3] text-[#D97706] border border-amber-200">
-              {severity[0]}/10
-            </span>
-          </div>
-          <Slider
-            value={severity}
-            onValueChange={setSeverity}
-            max={10}
-            min={1}
-            step={1}
-            className="w-full"
-          />
-          <div className="flex justify-between text-xs font-medium text-[#52606D] mt-1.5">
-            <span>Low Severity</span>
-            <span>High Severity</span>
-          </div>
-        </div>
-
-        {/* Submit Button */}
-        <Button
-          type="submit"
-          className="w-full flex items-center justify-center gap-2 bg-[#FF9933] hover:bg-[#e88825] text-[#17202A] font-bold py-3 text-base shadow-md disabled:bg-slate-200 disabled:text-slate-400"
-          disabled={isSubmitting || !capturedPhoto || !issueType}
-        >
-          {isSubmitting ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin text-[#17202A]" />
-              <span className="text-[#17202A] font-bold">Submitting Complaint...</span>
-            </>
-          ) : user.isOnline ? (
-            t.submit
-          ) : (
-            `${t.submit} (${t.savedOffline})`
+                  <div className="animate-pulse bg-blue-200 h-4 rounded w-3/4"></div>
+                  <div className="animate-pulse bg-blue-200 h-4 rounded w-1/2"></div>
+                </div>
+              ) : aiAnalysis && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Badge 
+                      className={`text-xs font-bold px-3 py-1 ${
+                        aiAnalysis.priority === 'critical' || aiAnalysis.priority === 'high' ? 'bg-red-100 text-[#D92D20] border border-red-300' :
+                        aiAnalysis.priority === 'medium' ? 'bg-[#FFF1E3] text-[#D97706] border border-amber-300' :
+                        'bg-[#EAF5E8] text-[#138808] border border-green-300'
+                      }`}
+                    >
+                      {aiAnalysis.priority.toUpperCase()} PRIORITY
+                    </Badge>
+                    <span className="text-xs font-bold text-[#000080] bg-[#FAFBF8] px-2.5 py-1 rounded-md border border-[#000080]/20 shadow-2xs">
+                      Confidence: {aiAnalysis.confidence}%
+                    </span>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm bg-[#FAFBF8] rounded-xl p-4 border border-[#000080]/15">
+                    <div className="flex items-center justify-between border-b sm:border-b-0 pb-1.5 sm:pb-0">
+                      <span className="text-xs text-[#52606D] font-medium">Category:</span>
+                      <span className="text-xs font-bold text-[#17202A]">{aiAnalysis.category}</span>
+                    </div>
+                    <div className="flex items-center justify-between border-b sm:border-b-0 pb-1.5 sm:pb-0">
+                      <span className="text-xs text-[#52606D] font-medium">Department:</span>
+                      <span className="text-xs font-bold text-[#000080]">{aiAnalysis.suggestedDepartment}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-[#52606D] font-medium">Severity Score:</span>
+                      <span className="text-xs font-bold text-[#D97706]">{aiAnalysis.severity}/10</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-[#52606D] font-medium">AI Validation:</span>
+                      <span className="text-xs font-bold text-[#138808]">Verified ({aiAnalysis.confidence}%)</span>
+                    </div>
+                  </div>
+                  
+                  {aiAnalysis.riskFactors.length > 0 && (
+                    <div className="flex items-start gap-2 bg-[#FFF1E3] p-3 rounded-xl border border-[#FF9933]/30">
+                      <AlertTriangle className="w-4 h-4 text-[#D97706] mt-0.5 flex-shrink-0" />
+                      <div className="text-xs">
+                        <strong className="text-[#17202A]">Identified Risk Factors:</strong>
+                        <ul className="text-[#52606D] mt-1 space-y-0.5">
+                          {aiAnalysis.riskFactors.map((risk, index) => (
+                            <li key={index}>• {risk}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  )}
+                  
+                  {aiAnalysis.keywords.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {aiAnalysis.keywords.map((keyword, index) => (
+                        <Badge key={index} variant="secondary" className="text-[11px] px-2 py-0.5 bg-[#EAF0FA] text-[#000080] border border-[#000080]/20 font-medium">
+                          #{keyword}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           )}
-        </Button>
-      </form>
+
+          {/* Auto-filled Location & Time */}
+          <div className="bg-[#EAF5E8] rounded-xl p-4 border border-[#138808]/30 grid grid-cols-1 sm:grid-cols-2 gap-2.5 shadow-2xs">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#17202A]">
+              <MapPin className="w-4 h-4 text-[#138808] shrink-0" />
+              <span className="font-bold text-[#138808]">{t.location}:</span>
+              <span className="truncate">{user.district}, {user.coordinates.lat.toFixed(4)}, {user.coordinates.lng.toFixed(4)}</span>
+            </div>
+            <div className="flex items-center gap-2 text-xs font-medium text-[#17202A] sm:justify-end">
+              <Clock className="w-4 h-4 text-[#52606D] shrink-0" />
+              <span className="font-bold text-[#52606D]">Time:</span>
+              <span>{date} {time}</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Issue Type */}
+            <div>
+              <label className="block text-sm font-bold text-[#000080] mb-2">{t.issueType} *</label>
+              <Select value={issueType} onValueChange={setIssueType}>
+                <SelectTrigger className="bg-[#F4F9F2] border-[#138808]/30 text-sm text-[#17202A] h-10 rounded-xl">
+                  <SelectValue placeholder={`${t.issueType}...`} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="road">{t.road}</SelectItem>
+                  <SelectItem value="garbage">{t.garbage}</SelectItem>
+                  <SelectItem value="water">{t.water}</SelectItem>
+                  <SelectItem value="streetlight">{t.streetlight}</SelectItem>
+                  <SelectItem value="drainage">Drainage</SelectItem>
+                  <SelectItem value="other">{t.other}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Severity Slider */}
+            <div className="bg-[#F4F9F2] p-3.5 rounded-xl border border-[#138808]/30 shadow-2xs">
+              <div className="flex justify-between items-center mb-2">
+                <label className="text-sm font-bold text-[#000080]">
+                  {t.severity}
+                </label>
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-md bg-[#FFF1E3] text-[#D97706] border border-amber-300">
+                  {severity[0]}/10
+                </span>
+              </div>
+              <Slider
+                value={severity}
+                onValueChange={setSeverity}
+                max={10}
+                min={1}
+                step={1}
+                className="w-full"
+              />
+              <div className="flex justify-between text-xs font-medium text-[#52606D] mt-1.5">
+                <span>Low</span>
+                <span>Moderate</span>
+                <span>Critical</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Submit Button - Must be RED (#D32F2F) per Civic Grievance Action Rules */}
+          <Button
+            type="submit"
+            id="report-submit-btn"
+            className="w-full flex items-center justify-center gap-2 bg-[#D32F2F] hover:bg-[#B71C1C] text-white font-bold py-4 text-base rounded-xl shadow-lg transition-all duration-200 border-2 border-red-700/30 disabled:bg-[#FAFBF8] disabled:text-[#52606D] disabled:border-[#138808]/20 cursor-pointer"
+            disabled={isSubmitting || !capturedPhoto || !issueType}
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin text-white" />
+                <span className="text-white font-bold">Submitting Complaint to Municipal Authority...</span>
+              </>
+            ) : user.isOnline ? (
+              <span className="text-white font-bold flex items-center gap-2">
+                <span>{t.submit}</span>
+              </span>
+            ) : (
+              <span className="text-white font-bold">{t.submit} ({t.savedOffline})</span>
+            )}
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }

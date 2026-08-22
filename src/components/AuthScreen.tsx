@@ -4,8 +4,24 @@ import { toast } from 'sonner';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
-import { AlertCircle, Eye, EyeOff, Loader2, ShieldCheck, Mail, Lock, User as UserIcon } from 'lucide-react';
-import { motion } from 'motion/react';
+import { 
+  AlertCircle, 
+  Eye, 
+  EyeOff, 
+  Loader2, 
+  ShieldCheck, 
+  Mail, 
+  Lock, 
+  User as UserIcon, 
+  CheckCircle2, 
+  Building2, 
+  Sparkles,
+  Users,
+  Send,
+  RefreshCw,
+  Info
+} from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import SIHBackground from './SIHBackground';
 
 interface AuthScreenProps {
@@ -14,18 +30,27 @@ interface AuthScreenProps {
   defaultLanguage?: string;
 }
 
+export type AuthRole = 'citizen' | 'admin';
+
 export function AuthScreen({ 
   onAuthenticated, 
   defaultDistrict = 'Wadala, Mumbai', 
   defaultLanguage = 'english' 
 }: AuthScreenProps) {
+  const [authRole, setAuthRole] = useState<AuthRole>('citizen');
   const [isRegister, setIsRegister] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [resendingEmail, setResendingEmail] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [emailNotConfirmed, setEmailNotConfirmed] = useState(false);
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string>('');
+  const [resendCooldown, setResendCooldown] = useState(0);
+
+  const isCitizen = authRole === 'citizen';
 
   const formatAuthError = (err: any): string => {
     if (!err) return 'Authentication failed. Please try again.';
@@ -38,7 +63,7 @@ export function AuthScreen({
       return 'Invalid email or password. Please check your credentials and try again.';
     }
     if (msg.includes('email not confirmed')) {
-      return 'Please check your inbox to confirm your email before signing in.';
+      return 'Your email has not been verified yet. Please check your inbox or click "Resend Confirmation Email" below.';
     }
     if (msg.includes('password should be at least') || msg.includes('weak password')) {
       return 'Password must be at least 6 characters long.';
@@ -52,9 +77,52 @@ export function AuthScreen({
     return err.message || 'Authentication failed. Please check your details.';
   };
 
+  const handleResendConfirmation = async (targetEmail?: string) => {
+    const emailToUse = targetEmail || unconfirmedEmail || email.trim();
+    if (!emailToUse) {
+      toast.error('Please enter your email address to resend confirmation.');
+      return;
+    }
+
+    setResendingEmail(true);
+    try {
+      const redirectUrl = typeof window !== 'undefined' ? window.location.origin : undefined;
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: emailToUse,
+        options: {
+          emailRedirectTo: redirectUrl,
+        },
+      });
+
+      if (error) throw error;
+
+      toast.success(`Verification link sent to ${emailToUse}! Please check your inbox and spam folder.`);
+      
+      // Start a 60-second cooldown
+      setResendCooldown(60);
+      const interval = setInterval(() => {
+        setResendCooldown((prev) => {
+          if (prev <= 1) {
+            clearInterval(interval);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    } catch (err: any) {
+      console.error('Error resending confirmation:', err);
+      const msg = err.message || 'Failed to resend confirmation email.';
+      toast.error(msg);
+    } finally {
+      setResendingEmail(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+    setEmailNotConfirmed(false);
 
     const trimmedEmail = email.trim();
     const trimmedPassword = password;
@@ -65,7 +133,6 @@ export function AuthScreen({
       return;
     }
 
-    // Basic email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(trimmedEmail)) {
       setErrorMessage('Please enter a valid email address.');
@@ -88,15 +155,19 @@ export function AuthScreen({
     setLoading(true);
 
     try {
+      const redirectUrl = typeof window !== 'undefined' ? window.location.origin : undefined;
+
       if (isRegister) {
         const { data, error } = await supabase.auth.signUp({
           email: trimmedEmail,
           password: trimmedPassword,
           options: {
+            emailRedirectTo: redirectUrl,
             data: {
               display_name: displayName.trim() || trimmedEmail.split('@')[0],
               district: defaultDistrict,
               language: defaultLanguage,
+              role: authRole,
             },
           },
         });
@@ -104,26 +175,24 @@ export function AuthScreen({
         if (error) throw error;
 
         if (data.session) {
-          toast.success('Account created successfully!');
+          toast.success(
+            authRole === 'admin' 
+              ? 'Authority account registered successfully!' 
+              : 'Citizen account registered successfully!'
+          );
           onAuthenticated();
         } else if (data.user) {
-          // If auto-confirm is enabled in Supabase or session is created
+          // Check if the user already existed
           if (data.user.identities && data.user.identities.length === 0) {
             setErrorMessage('An account with this email already exists. Please sign in.');
             toast.error('An account with this email already exists. Please sign in.');
+            setIsRegister(false);
           } else {
-            toast.success('Registration successful! Signing you in...');
-            // Attempt immediate login if auto-confirm is active
-            const { error: signInErr } = await supabase.auth.signInWithPassword({
-              email: trimmedEmail,
-              password: trimmedPassword,
-            });
-            if (!signInErr) {
-              onAuthenticated();
-            } else {
-              toast.info('Please verify your email or sign in with your credentials.');
-              setIsRegister(false);
-            }
+            // Email confirmation is required by Supabase project settings
+            setEmailNotConfirmed(true);
+            setUnconfirmedEmail(trimmedEmail);
+            toast.info('Account created! A confirmation email has been sent to your address.');
+            setIsRegister(false);
           }
         }
       } else {
@@ -132,10 +201,21 @@ export function AuthScreen({
           password: trimmedPassword,
         });
 
-        if (error) throw error;
+        if (error) {
+          const errMsg = (error.message || '').toLowerCase();
+          if (errMsg.includes('email not confirmed') || errMsg.includes('not confirmed')) {
+            setEmailNotConfirmed(true);
+            setUnconfirmedEmail(trimmedEmail);
+          }
+          throw error;
+        }
 
         if (data.session) {
-          toast.success('Welcome back!');
+          toast.success(
+            authRole === 'admin'
+              ? 'Welcome Municipal Authority Officer!'
+              : 'Welcome back, Citizen!'
+          );
           onAuthenticated();
         }
       }
@@ -152,101 +232,255 @@ export function AuthScreen({
   return (
     <>
       <SIHBackground />
-      <div className="min-h-screen flex items-center justify-center p-4 mobile-container mx-auto">
+      <div 
+        className={`min-h-screen flex items-center justify-center p-4 sm:p-6 w-full transition-colors duration-300 ${
+          isCitizen 
+            ? 'bg-[#EAF5E8]' 
+            : 'bg-[#FFF1E3]'
+        }`}
+      >
         <motion.div 
-          className="w-full max-w-sm bg-white rounded-2xl border border-gray-200 shadow-xl overflow-hidden"
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25 }}
+          key={authRole}
+          className={`w-full max-w-md sm:max-w-lg rounded-2xl shadow-xl overflow-hidden border transition-all duration-300 ${
+            isCitizen 
+              ? 'bg-[#F4F9F2] border-[#138808]/30 shadow-[#138808]/10' 
+              : 'bg-[#FFF8F0] border-[#FF9933]/35 shadow-[#FF9933]/10'
+          }`}
+          initial={{ opacity: 0, scale: 0.98 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.2 }}
         >
-          {/* Header Banner */}
-          <div className="bg-[#000080] text-white p-5 text-center relative border-b-4 border-b-[#FF9933]">
-            <div className="w-36 mx-auto mb-2 p-1.5 bg-white rounded-xl shadow-md">
+          {/* Header Banner - Navy Blue with role-specific accent stripe */}
+          <div className={`bg-[#000080] text-white p-4 text-center relative border-b-4 ${
+            isCitizen ? 'border-b-[#138808]' : 'border-b-[#FF9933]'
+          }`}>
+            <div className="w-32 mx-auto mb-2 p-1.5 bg-[#EAF0FA] rounded-xl shadow-xs border border-[#000080]/20">
               <img 
                 src="/logo.svg" 
                 alt="CleanCity Logo" 
                 className="w-full h-auto object-contain"
               />
             </div>
-            <h1 className="text-xl font-bold tracking-tight text-white">CleanCity</h1>
-            <p className="text-xs text-[#FFF1E3] mt-0.5 font-medium">
-              National Citizen Portal • SIH 2026
+            
+            <h1 className="text-xl font-bold tracking-tight text-white flex items-center justify-center gap-1.5">
+              <span>CleanCity</span>
+            </h1>
+            
+            <p className="text-[11px] text-[#EAF0FA] mt-0.5 font-medium tracking-wide">
+              Smart India Hackathon • National Civic Portal
             </p>
+
+            {/* Role Switcher Pill Bar */}
+            <div className="mt-3.5 flex items-center bg-[#071329] p-1 rounded-xl border border-white/15">
+              <button
+                type="button"
+                id="role-citizen-tab"
+                onClick={() => {
+                  setAuthRole('citizen');
+                  setErrorMessage(null);
+                  setEmailNotConfirmed(false);
+                }}
+                className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                  isCitizen
+                    ? 'bg-[#138808] text-white shadow-md'
+                    : 'text-[#EAF5E8]/80 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span>Citizen Portal</span>
+              </button>
+
+              <button
+                type="button"
+                id="role-admin-tab"
+                onClick={() => {
+                  setAuthRole('admin');
+                  setErrorMessage(null);
+                  setEmailNotConfirmed(false);
+                }}
+                className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                  !isCitizen
+                    ? 'bg-[#FF9933] text-[#000080] shadow-md'
+                    : 'text-[#FFF1E3]/80 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Admin Portal</span>
+              </button>
+            </div>
           </div>
 
-          {/* Mode Switcher Tabs */}
-          <div className="flex border-b border-gray-200 bg-gray-50/50">
+          {/* Mode Switcher Tabs (Sign In / Register) */}
+          <div className={`flex border-b ${
+            isCitizen 
+              ? 'border-[#138808]/20 bg-[#EAF5E8]/70' 
+              : 'border-[#FF9933]/20 bg-[#FFF1E3]/70'
+          }`}>
             <button
               type="button"
+              id="auth-mode-signin"
               onClick={() => {
                 setIsRegister(false);
                 setErrorMessage(null);
               }}
-              className={`flex-1 py-3 text-xs font-bold tracking-wide uppercase transition-colors ${
+              className={`flex-1 py-2.5 text-xs font-bold tracking-wide uppercase transition-all ${
                 !isRegister 
-                  ? 'text-[#000080] border-b-2 border-[#FF9933] bg-white' 
-                  : 'text-gray-500 hover:text-gray-900'
+                  ? isCitizen
+                    ? 'text-[#000080] border-b-2 border-[#138808] bg-[#F4F9F2]'
+                    : 'text-[#000080] border-b-2 border-[#FF9933] bg-[#FFF8F0]'
+                  : 'text-[#52606D] hover:text-[#000080]'
               }`}
             >
               Sign In
             </button>
             <button
               type="button"
+              id="auth-mode-register"
               onClick={() => {
                 setIsRegister(true);
                 setErrorMessage(null);
               }}
-              className={`flex-1 py-3 text-xs font-bold tracking-wide uppercase transition-colors ${
+              className={`flex-1 py-2.5 text-xs font-bold tracking-wide uppercase transition-all ${
                 isRegister 
-                  ? 'text-[#000080] border-b-2 border-[#FF9933] bg-white' 
-                  : 'text-gray-500 hover:text-gray-900'
+                  ? isCitizen
+                    ? 'text-[#000080] border-b-2 border-[#138808] bg-[#F4F9F2]'
+                    : 'text-[#000080] border-b-2 border-[#FF9933] bg-[#FFF8F0]'
+                  : 'text-[#52606D] hover:text-[#000080]'
               }`}
             >
               Create Account
             </button>
           </div>
 
-          {/* Form Body */}
-          <div className="p-6 space-y-4">
+          {/* Form Body with role-tinted background */}
+          <div className="p-5 space-y-4">
             <div className="text-left">
-              <h2 className="text-base font-semibold text-gray-900">
-                {isRegister ? 'Citizen Registration' : 'Citizen Sign In'}
+              <div className="flex items-center gap-2">
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                  isCitizen
+                    ? 'bg-[#EAF5E8] text-[#0B6B06] border border-[#138808]/30'
+                    : 'bg-[#FFF1E3] text-[#D97706] border border-[#FF9933]/35'
+                }`}>
+                  {isCitizen ? (
+                    <>
+                      <Users className="w-3 h-3 text-[#138808]" />
+                      <span>Citizen Verification</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="w-3 h-3 text-[#D97706]" />
+                      <span>Authority Officer</span>
+                    </>
+                  )}
+                </span>
+              </div>
+
+              <h2 className="text-base font-bold text-[#000080] mt-1.5">
+                {isCitizen 
+                  ? (isRegister ? 'Register as Citizen' : 'Citizen Sign In')
+                  : (isRegister ? 'Register Municipal Officer' : 'Municipal Authority Login')
+                }
               </h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {isRegister
-                  ? 'Create an account to submit complaints and track resolutions.'
-                  : 'Sign in to access your complaints, track progress and upvote issues.'}
+              
+              <p className="text-xs text-[#52606D] mt-0.5">
+                {isCitizen
+                  ? (isRegister 
+                      ? 'Submit grievances with location, image, voice note and track resolution.' 
+                      : 'Access your submitted civic reports, upvote local issues and track PWD/WMD progress.')
+                  : (isRegister
+                      ? 'Create verified credentials to review, update status, and manage district complaints.'
+                      : 'Sign in to access authority moderation console, SLA tracker, and issue status dispatch.')
+                }
               </p>
             </div>
 
-            {/* Error Message Box */}
-            {errorMessage && (
+            {/* Email Not Confirmed Dedicated Notice Banner */}
+            <AnimatePresence>
+              {emailNotConfirmed && (
+                <motion.div 
+                  className="bg-[#FFFBEB] border-2 border-[#F59E0B] rounded-xl p-3.5 space-y-2.5 text-xs text-[#92400E] shadow-sm"
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, height: 0 }}
+                >
+                  <div className="flex items-start gap-2">
+                    <Mail className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
+                    <div className="flex-1">
+                      <div className="font-bold text-sm text-[#78350F]">Email Confirmation Required</div>
+                      <p className="mt-0.5 text-[#92400E] leading-relaxed">
+                        Supabase requires email verification before signing in for <span className="font-bold underline text-[#78350F]">{unconfirmedEmail || email || 'your account'}</span>. Please check your email inbox and click the verification link.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="pt-1 flex flex-col gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => handleResendConfirmation()}
+                      disabled={resendingEmail || resendCooldown > 0}
+                      className="w-full h-8 text-xs font-bold bg-[#D97706] hover:bg-[#B45309] text-white flex items-center justify-center gap-1.5 rounded-lg shadow-xs"
+                    >
+                      {resendingEmail ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Sending Confirmation Link...</span>
+                        </>
+                      ) : resendCooldown > 0 ? (
+                        <>
+                          <RefreshCw className="w-3.5 h-3.5" />
+                          <span>Resend in {resendCooldown}s</span>
+                        </>
+                      ) : (
+                        <>
+                          <Send className="w-3.5 h-3.5" />
+                          <span>Resend Confirmation Email</span>
+                        </>
+                      )}
+                    </Button>
+
+                    <p className="text-[10px] text-[#A16207] text-center">
+                      💡 Tip: Also check your spam / junk folder if you don't see the email immediately.
+                    </p>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* General Error Message Box (if not already email unconfirmed) */}
+            {errorMessage && !emailNotConfirmed && (
               <motion.div 
-                className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-start gap-2 text-xs text-red-800"
+                className="bg-[#FEE2E2] border border-[#EF4444]/40 rounded-xl p-3 flex items-start gap-2 text-xs text-[#991B1B]"
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
               >
-                <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                <div className="flex-1 font-medium">{errorMessage}</div>
+                <AlertCircle className="w-4 h-4 text-[#DC2626] shrink-0 mt-0.5" />
+                <div className="flex-1 font-semibold">{errorMessage}</div>
               </motion.div>
             )}
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
               {/* Optional Display Name on Register */}
               {isRegister && (
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="auth-name" className="text-xs font-semibold text-gray-700">
-                    Full Name
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor="auth-name" className="text-xs font-bold text-[#000080]">
+                    {isCitizen ? 'Full Name' : 'Officer Name / Designation'}
                   </Label>
                   <div className="relative flex items-center w-full">
-                    <UserIcon className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0 z-10" />
+                    <UserIcon className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0 z-10 ${
+                      isCitizen ? 'text-[#138808]' : 'text-[#D97706]'
+                    }`} />
                     <Input
                       id="auth-name"
                       type="text"
-                      placeholder="e.g. Rahul Sharma"
+                      placeholder={isCitizen ? "e.g. Rahul Sharma" : "e.g. Inspector R. Deshmukh"}
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
-                      className="w-full pl-10 pr-3 h-11 text-sm bg-white border-gray-300 text-gray-900 placeholder:text-gray-400 rounded-lg focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
+                      className={`w-full pl-10 pr-3 h-10 text-sm font-medium rounded-lg text-[#17202A] placeholder:text-[#52606D]/70 border transition-all ${
+                        isCitizen
+                          ? 'bg-[#EAF5E8]/80 border-[#138808]/30 focus-visible:ring-2 focus-visible:ring-[#138808]/40 focus-visible:border-[#138808]'
+                          : 'bg-[#FFF1E3]/80 border-[#FF9933]/40 focus-visible:ring-2 focus-visible:ring-[#FF9933]/40 focus-visible:border-[#FF9933]'
+                      }`}
                       autoComplete="name"
                     />
                   </div>
@@ -254,19 +488,28 @@ export function AuthScreen({
               )}
 
               {/* Email */}
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="auth-email" className="text-xs font-semibold text-gray-700">
-                  Email Address <span className="text-red-500">*</span>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="auth-email" className="text-xs font-bold text-[#000080]">
+                  {isCitizen ? 'Email Address' : 'Official / Department Email'} <span className="text-red-500">*</span>
                 </Label>
                 <div className="relative flex items-center w-full">
-                  <Mail className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0 z-10" />
+                  <Mail className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0 z-10 ${
+                    isCitizen ? 'text-[#138808]' : 'text-[#D97706]'
+                  }`} />
                   <Input
                     id="auth-email"
                     type="email"
-                    placeholder="name@example.com"
+                    placeholder={isCitizen ? "citizen@example.com" : "officer@ward.gov.in"}
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full pl-10 pr-3 h-11 text-sm bg-white border-gray-300 text-gray-900 placeholder:text-gray-400 rounded-lg focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (emailNotConfirmed) setEmailNotConfirmed(false);
+                    }}
+                    className={`w-full pl-10 pr-3 h-10 text-sm font-medium rounded-lg text-[#17202A] placeholder:text-[#52606D]/70 border transition-all ${
+                      isCitizen
+                        ? 'bg-[#EAF5E8]/80 border-[#138808]/30 focus-visible:ring-2 focus-visible:ring-[#138808]/40 focus-visible:border-[#138808]'
+                        : 'bg-[#FFF1E3]/80 border-[#FF9933]/40 focus-visible:ring-2 focus-visible:ring-[#FF9933]/40 focus-visible:border-[#FF9933]'
+                    }`}
                     autoComplete="email"
                     required
                   />
@@ -274,31 +517,37 @@ export function AuthScreen({
               </div>
 
               {/* Password */}
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="auth-password" className="text-xs font-semibold text-gray-700">
+                  <Label htmlFor="auth-password" className="text-xs font-bold text-[#000080]">
                     Password <span className="text-red-500">*</span>
                   </Label>
                   {isRegister && (
-                    <span className="text-[11px] text-gray-500 font-normal">Min. 6 chars</span>
+                    <span className="text-[11px] text-[#52606D] font-medium">Min. 6 characters</span>
                   )}
                 </div>
                 <div className="relative flex items-center w-full">
-                  <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0 z-10" />
+                  <Lock className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0 z-10 ${
+                    isCitizen ? 'text-[#138808]' : 'text-[#D97706]'
+                  }`} />
                   <Input
                     id="auth-password"
                     type={showPassword ? 'text' : 'password'}
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-10 pr-10 h-11 text-sm bg-white border-gray-300 text-gray-900 placeholder:text-gray-400 rounded-lg focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
+                    className={`w-full pl-10 pr-10 h-10 text-sm font-medium rounded-lg text-[#17202A] placeholder:text-[#52606D]/70 border transition-all ${
+                      isCitizen
+                        ? 'bg-[#EAF5E8]/80 border-[#138808]/30 focus-visible:ring-2 focus-visible:ring-[#138808]/40 focus-visible:border-[#138808]'
+                        : 'bg-[#FFF1E3]/80 border-[#FF9933]/40 focus-visible:ring-2 focus-visible:ring-[#FF9933]/40 focus-visible:border-[#FF9933]'
+                    }`}
                     autoComplete={isRegister ? 'new-password' : 'current-password'}
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-700 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 z-10"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#52606D] hover:text-[#000080] rounded-md focus:outline-none z-10"
                     tabIndex={-1}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
@@ -311,37 +560,66 @@ export function AuthScreen({
                 </div>
               </div>
 
-              {/* Submit Button */}
+              {/* Submit Button - Citizen (Green) or Admin (Saffron) */}
               <Button
                 type="submit"
+                id="auth-submit-btn"
                 disabled={loading}
-                className="w-full h-11 font-bold text-sm mt-1 flex items-center justify-center gap-2 rounded-lg bg-[#FF9933] hover:bg-[#e88825] text-slate-950 shadow-md disabled:bg-slate-200 disabled:text-slate-400"
+                className={`w-full h-11 font-bold text-sm mt-1.5 flex items-center justify-center gap-2 rounded-xl shadow-md transition-all ${
+                  isCitizen
+                    ? 'bg-[#138808] hover:bg-[#0B6B06] text-white active:scale-[0.99]'
+                    : 'bg-[#FF9933] hover:bg-[#D97706] text-[#000080] active:scale-[0.99]'
+                } disabled:opacity-50 disabled:cursor-not-allowed`}
               >
                 {loading ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin text-slate-950" />
-                    <span>{isRegister ? 'Creating Account...' : 'Signing In...'}</span>
+                    <Loader2 className={`w-4 h-4 animate-spin ${isCitizen ? 'text-white' : 'text-[#000080]'}`} />
+                    <span>{isRegister ? 'Creating Account...' : 'Authenticating...'}</span>
                   </>
                 ) : (
-                  <span>{isRegister ? 'Create Citizen Account' : 'Sign In'}</span>
+                  <span>
+                    {isRegister 
+                      ? (isCitizen ? 'Create Citizen Account' : 'Register Authority Account')
+                      : (isCitizen ? 'Sign In to Citizen Portal' : 'Login to Admin Dashboard')
+                    }
+                  </span>
                 )}
               </Button>
             </form>
 
-            {/* Toggle Helper */}
-            <div className="pt-2 text-center">
+            {/* Toggle Helper & Security Assurance */}
+            <div className="pt-1 text-center space-y-2">
               <button
                 type="button"
+                id="auth-switch-mode"
                 onClick={() => {
                   setIsRegister((prev) => !prev);
                   setErrorMessage(null);
+                  setEmailNotConfirmed(false);
                 }}
-                className="text-xs text-[#000080] font-semibold hover:text-[#FF9933] hover:underline"
+                className={`text-xs font-bold hover:underline transition-colors ${
+                  isCitizen 
+                    ? 'text-[#000080] hover:text-[#138808]' 
+                    : 'text-[#000080] hover:text-[#D97706]'
+                }`}
               >
                 {isRegister
                   ? 'Already have an account? Sign in'
                   : "Don't have an account? Create one"}
               </button>
+
+              <div className={`p-2 rounded-lg text-[11px] flex items-center justify-center gap-1.5 border ${
+                isCitizen
+                  ? 'bg-[#EAF5E8]/60 border-[#138808]/20 text-[#0B6B06]'
+                  : 'bg-[#FFF1E3]/60 border-[#FF9933]/25 text-[#D97706]'
+              }`}>
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                <span className="font-medium">
+                  {isCitizen 
+                    ? 'Direct dispatch to Municipal PWD, WMD & Ward Officers'
+                    : 'Authorized Municipal Corporation of Greater Mumbai Officers'}
+                </span>
+              </div>
             </div>
           </div>
         </motion.div>

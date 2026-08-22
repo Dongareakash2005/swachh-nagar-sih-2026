@@ -42,11 +42,11 @@ export function ProfileScreen({
 
   const getStatusColor = (status: Report['status']) => {
     switch (status) {
-      case 'pending': return 'bg-red-100 text-red-800';
-      case 'acknowledged': return 'bg-blue-100 text-blue-800';
-      case 'submitted': return 'bg-yellow-100 text-yellow-800';
-      case 'resolved': return 'bg-green-100 text-green-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'pending': return 'bg-red-100 text-[#D32F2F] border border-red-200';
+      case 'acknowledged': return 'bg-[#EAF0FA] text-[#000080] border border-[#000080]/30';
+      case 'submitted': return 'bg-[#FFF1E3] text-[#D97706] border border-[#FF9933]/30';
+      case 'resolved': return 'bg-[#EAF5E8] text-[#138808] border border-[#138808]/30';
+      default: return 'bg-[#EAF5E8] text-[#0B6B06] border border-[#138808]/30';
     }
   };
 
@@ -116,67 +116,87 @@ export function ProfileScreen({
   const userName = user.displayName || (user.email ? user.email.split('@')[0] : 'Citizen');
 
   return (
-    <div className="min-h-screen bg-[#F8F6F2] pb-24 text-[#17202A]">
+    <div className="min-h-screen bg-[#F4F9F2] pb-28 text-[#17202A] w-full">
       {/* Header */}
-      <div className="bg-[#0B1F3A] text-white border-b-2 border-[#FF9933] sticky top-0 z-40 shadow-xs">
-        <div className="p-4">
-          <h1 className="text-xl font-bold text-white tracking-tight">{t.profile}</h1>
-          <p className="text-xs text-[#FFF1E3]">Citizen ID & Application Preferences</p>
+      <div className="bg-[#000080] text-white border-b-4 border-[#138808] sticky top-0 z-40 shadow-md">
+        <div className="max-w-4xl mx-auto p-4 sm:px-6 flex items-center justify-between">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">{t.profile}</h1>
+            <p className="text-xs text-[#EAF5E8]">Citizen Identity & Grievance Preferences</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-[#0B6B06] bg-[#EAF5E8] px-3 py-1 rounded-lg border border-[#138808]/30">
+              {user.district || 'National Portal'}
+            </span>
+          </div>
         </div>
       </div>
 
-      <div className="p-4 space-y-4">
-        {/* User Info */}
-        <div className="bg-white rounded-xl border border-[#E5E0D8] p-4 shadow-2xs">
-          <div className="flex items-center gap-3.5 mb-4">
-            <div className="w-12 h-12 bg-[#FF9933] rounded-full flex items-center justify-center text-[#17202A] font-bold text-lg shadow-xs">
-              {userName.charAt(0).toUpperCase()}
-            </div>
-            <div className="flex-1 min-w-0">
-              <h2 className="font-bold text-[#17202A] text-base truncate">{userName}</h2>
-              {user.email && (
-                <p className="text-xs text-[#52606D] truncate">{user.email}</p>
-              )}
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-xs text-[#138808] font-bold">📍 {user.district}</span>
-                {user.id && (
-                  <Badge variant="outline" className="text-[10px] py-0 px-1 font-mono text-[#52606D] bg-[#F8F6F2] border-[#E5E0D8]">
-                    ID: {user.id.slice(0, 8)}...
-                  </Badge>
+      <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
+        {/* User Info Card */}
+        <div className="bg-[#FAFBF8] rounded-2xl border border-[#138808]/25 p-5 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 bg-[#138808] rounded-2xl flex items-center justify-center text-white font-bold text-xl shadow-md border-2 border-white">
+                {userName.charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-bold text-[#000080] text-lg truncate">{userName}</h2>
+                {user.email && (
+                  <p className="text-xs text-[#52606D] truncate">{user.email}</p>
                 )}
+                <div className="flex items-center gap-2 mt-1 flex-wrap">
+                  <span className="text-xs text-[#138808] font-bold">📍 {user.district}</span>
+                  {user.id && (
+                    <Badge variant="outline" className="text-[10px] py-0.5 px-2 font-mono text-[#000080] bg-[#EAF5E8] border-[#138808]/30">
+                      ID: {user.id.slice(0, 8)}...
+                    </Badge>
+                  )}
+                </div>
               </div>
             </div>
+
+            {/* Quick Authority Portal shortcut if admin or requested */}
+            {onOpenAdmin && (
+              <Button
+                className="bg-[#FF9933] hover:bg-[#D97706] text-[#000080] font-bold text-xs shadow-md border border-[#FF9933]/50 flex items-center gap-2 self-start sm:self-auto"
+                onClick={onOpenAdmin}
+              >
+                <ShieldCheck className="w-4 h-4 text-[#000080]" />
+                <span>Authority Admin Portal</span>
+              </Button>
+            )}
           </div>
           
-          <div className="grid grid-cols-3 gap-2 text-center border-t border-[#E5E0D8] pt-3">
-            <div className="bg-[#F8F6F2] p-2 rounded-lg">
-              <p className="text-base font-bold text-[#000080]">{userReports.length}</p>
-              <p className="text-[11px] font-medium text-[#52606D]">My Reports</p>
+          <div className="grid grid-cols-3 gap-3 text-center border-t border-[#138808]/15 pt-4">
+            <div className="bg-[#EAF0FA] p-3 rounded-xl border border-[#000080]/15">
+              <p className="text-xl font-bold text-[#000080]">{userReports.length}</p>
+              <p className="text-xs font-semibold text-[#52606D] mt-0.5">My Reports</p>
             </div>
-            <div className="bg-[#FFF1E3] p-2 rounded-lg">
-              <p className="text-base font-bold text-[#D97706]">{userReports.reduce((sum, report) => sum + report.upvotes, 0)}</p>
-              <p className="text-[11px] font-medium text-[#52606D]">Upvotes</p>
+            <div className="bg-[#FFF1E3] p-3 rounded-xl border border-[#FF9933]/25">
+              <p className="text-xl font-bold text-[#D97706]">{userReports.reduce((sum, report) => sum + report.upvotes, 0)}</p>
+              <p className="text-xs font-semibold text-[#52606D] mt-0.5">Total Upvotes</p>
             </div>
-            <div className="bg-[#EAF5E8] p-2 rounded-lg">
-              <p className="text-base font-bold text-[#138808]">{userReports.filter(r => r.status === 'resolved').length}</p>
-              <p className="text-[11px] font-medium text-[#52606D]">Resolved</p>
+            <div className="bg-[#EAF5E8] p-3 rounded-xl border border-[#138808]/25">
+              <p className="text-xl font-bold text-[#138808]">{userReports.filter(r => r.status === 'resolved').length}</p>
+              <p className="text-xs font-semibold text-[#52606D] mt-0.5">Resolved Issues</p>
             </div>
           </div>
         </div>
 
         {/* Tabs */}
         <Tabs defaultValue="settings" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 bg-[#E5E0D8]/60 p-1 rounded-xl">
-            <TabsTrigger value="settings" className="text-xs font-bold data-[state=active]:bg-[#FF9933] data-[state=active]:text-[#17202A]">Settings</TabsTrigger>
-            <TabsTrigger value="reports" className="text-xs font-bold data-[state=active]:bg-[#FF9933] data-[state=active]:text-[#17202A]">My Reports</TabsTrigger>
-            <TabsTrigger value="tech" className="text-xs font-bold data-[state=active]:bg-[#FF9933] data-[state=active]:text-[#17202A]">Tech Stack</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-3 bg-[#EAF5E8] p-1.5 rounded-xl border border-[#138808]/20 h-12">
+            <TabsTrigger value="settings" className="text-xs font-bold data-[state=active]:bg-[#138808] data-[state=active]:text-white rounded-lg">Settings</TabsTrigger>
+            <TabsTrigger value="reports" className="text-xs font-bold data-[state=active]:bg-[#138808] data-[state=active]:text-white rounded-lg">My Reports ({userReports.length})</TabsTrigger>
+            <TabsTrigger value="tech" className="text-xs font-bold data-[state=active]:bg-[#138808] data-[state=active]:text-white rounded-lg">Tech Architecture</TabsTrigger>
           </TabsList>
           
-          <TabsContent value="settings" className="space-y-4 mt-3">
-            {/* Settings */}
-            <div className="bg-white rounded-xl border border-[#E5E0D8] p-4 shadow-2xs">
-              <h3 className="font-bold text-[#000080] text-sm mb-4 flex items-center gap-2">
-                <Settings className="w-4 h-4 text-[#000080]" />
+          <TabsContent value="settings" className="space-y-4 mt-4">
+            {/* Preferences */}
+            <div className="bg-[#FAFBF8] rounded-2xl border border-[#138808]/20 p-5 shadow-sm">
+              <h3 className="font-bold text-[#000080] text-base mb-4 flex items-center gap-2">
+                <Settings className="w-4 h-4 text-[#138808]" />
                 {t.settings}
               </h3>
               
@@ -186,7 +206,7 @@ export function ProfileScreen({
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Languages className="w-4 h-4 text-[#000080]" />
-                      <span className="text-sm font-medium text-[#17202A]">{t.language}</span>
+                      <span className="text-sm font-semibold text-[#000080]">{t.language}</span>
                     </div>
                     <Select 
                       value={user.language} 
@@ -200,7 +220,7 @@ export function ProfileScreen({
                         }
                       }}
                     >
-                      <SelectTrigger className="w-auto bg-[#F8F6F2] border-[#E5E0D8] text-xs font-bold text-[#17202A]">
+                      <SelectTrigger className="w-auto bg-[#EAF5E8] border-[#138808]/30 text-xs font-bold text-[#000080] rounded-lg h-9">
                         <SelectValue placeholder="Select Language" />
                       </SelectTrigger>
                       <SelectContent>
@@ -217,7 +237,7 @@ export function ProfileScreen({
 
                   {/* When Others is active or selected */}
                   {(showCustomLanguagePrompt || user.language === 'others') && (
-                    <div className="p-3 bg-[#FFF1E3] rounded-xl border border-[#FF9933]/30 space-y-2">
+                    <div className="p-3.5 bg-[#FFF1E3] rounded-xl border border-[#FF9933]/30 space-y-2">
                       <label className="block text-xs font-bold text-[#17202A]">
                         Which language do you prefer?
                       </label>
@@ -227,11 +247,11 @@ export function ProfileScreen({
                           placeholder="Enter your language"
                           value={customLangInput}
                           onChange={(e) => setCustomLangInput(e.target.value)}
-                          className="h-8 text-xs bg-white border-[#E5E0D8]"
+                          className="h-9 text-xs bg-[#FAFBF8] border-[#FF9933]/30"
                         />
                         <Button 
                           size="sm" 
-                          className="h-8 px-3 text-xs bg-[#FF9933] hover:bg-[#e88825] text-[#17202A] font-bold"
+                          className="h-9 px-4 text-xs bg-[#138808] hover:bg-[#0B6B06] text-white font-bold"
                           onClick={() => {
                             const chosen = customLangInput.trim() || 'Others';
                             onLanguageChange('others', chosen);
@@ -249,7 +269,7 @@ export function ProfileScreen({
                   )}
                 </div>
 
-                <Separator className="bg-[#E5E0D8]" />
+                <Separator className="bg-[#138808]/15" />
 
                 {/* Online/Offline Toggle */}
                 <div className="flex items-center justify-between">
@@ -259,7 +279,7 @@ export function ProfileScreen({
                     ) : (
                       <WifiOff className="w-4 h-4 text-[#D92D20]" />
                     )}
-                    <span className="text-sm font-medium text-[#17202A]">
+                    <span className="text-sm font-semibold text-[#000080]">
                       {user.isOnline ? t.onlineMode : t.offlineMode} (Auto-sync)
                     </span>
                   </div>
@@ -272,25 +292,25 @@ export function ProfileScreen({
             </div>
 
             {/* Account & Session Management */}
-            <div className="bg-white rounded-xl border border-[#E5E0D8] p-4 space-y-3 shadow-2xs">
-              <h3 className="font-bold flex items-center gap-2 text-sm text-[#000080]">
-                <ShieldCheck className="w-4 h-4 text-[#000080]" />
-                Citizen Account
+            <div className="bg-[#FAFBF8] rounded-2xl border border-[#138808]/20 p-5 space-y-4 shadow-sm">
+              <h3 className="font-bold flex items-center gap-2 text-base text-[#000080]">
+                <ShieldCheck className="w-4 h-4 text-[#138808]" />
+                Citizen Account & Security
               </h3>
 
-              <div className="bg-[#F8F6F2] rounded-xl p-3 space-y-2 text-xs border border-[#E5E0D8]">
+              <div className="bg-[#EAF5E8]/60 rounded-xl p-4 space-y-2.5 text-xs border border-[#138808]/25">
                 <div className="flex items-center justify-between">
                   <span className="text-[#52606D] flex items-center gap-1.5 font-medium">
-                    <Mail className="w-3.5 h-3.5 text-[#000080]" /> Email
+                    <Mail className="w-3.5 h-3.5 text-[#000080]" /> Verified Email
                   </span>
-                  <span className="font-bold text-[#17202A] truncate max-w-[180px]">{user.email || 'Citizen Account'}</span>
+                  <span className="font-bold text-[#000080] truncate max-w-[220px]">{user.email || 'Citizen Account'}</span>
                 </div>
                 {user.id && (
                   <div className="flex items-center justify-between">
                     <span className="text-[#52606D] flex items-center gap-1.5 font-medium">
                       <Key className="w-3.5 h-3.5 text-[#000080]" /> Citizen ID
                     </span>
-                    <span className="font-mono text-[11px] text-[#52606D] truncate max-w-[180px]" title={user.id}>
+                    <span className="font-mono text-[11px] text-[#52606D] truncate max-w-[220px]" title={user.id}>
                       {user.id}
                     </span>
                   </div>
@@ -299,63 +319,58 @@ export function ProfileScreen({
                   <span className="text-[#52606D] flex items-center gap-1.5 font-medium">
                     <ShieldCheck className="w-3.5 h-3.5 text-[#138808]" /> Database Role
                   </span>
-                  <span className={`text-[11px] font-bold uppercase px-2 py-0.5 rounded ${
+                  <span className={`text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-md ${
                     user.role === 'admin' || user.role === 'authority' 
-                      ? 'bg-[#EAF5E8] text-[#138808] border border-green-300' 
-                      : 'bg-white text-[#52606D] border border-[#E5E0D8]'
+                      ? 'bg-[#FFF1E3] text-[#D97706] border border-[#FF9933]/40' 
+                      : 'bg-[#EAF5E8] text-[#138808] border border-[#138808]/30'
                   }`}>
                     {user.role || 'citizen'}
                   </span>
                 </div>
               </div>
 
-              {/* Authority Admin Portal Button */}
-              {onOpenAdmin && (
-                <Button
-                  variant="default"
-                  className={`w-full flex items-center justify-center gap-2 h-9 text-xs font-bold shadow-xs ${
-                    user.role === 'admin' || user.role === 'authority'
-                      ? 'bg-[#FF9933] hover:bg-[#e88825] text-[#17202A]'
-                      : 'bg-[#000080] hover:bg-[#000066] text-white'
-                  }`}
-                  onClick={onOpenAdmin}
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  {user.role === 'admin' || user.role === 'authority'
-                    ? 'Authority Admin Dashboard' 
-                    : 'Open Authority Admin Portal'}
-                </Button>
-              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                {onOpenAdmin && (
+                  <Button
+                    variant="default"
+                    className="w-full flex items-center justify-center gap-2 h-10 text-xs font-bold shadow-sm bg-[#FF9933] hover:bg-[#D97706] text-[#000080] rounded-xl"
+                    onClick={onOpenAdmin}
+                  >
+                    <ShieldCheck className="w-4 h-4 text-[#000080]" />
+                    <span>Authority Admin Portal</span>
+                  </Button>
+                )}
 
-              {onLogout && (
-                <Button
-                  variant="outline"
-                  className="w-full text-[#D92D20] border-red-200 hover:bg-red-50 hover:text-[#D92D20] flex items-center justify-center gap-2 h-9 text-xs font-bold"
-                  onClick={onLogout}
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  Sign Out of Swachh Nagar
-                </Button>
-              )}
+                {onLogout && (
+                  <Button
+                    variant="outline"
+                    className="w-full text-[#D92D20] border-red-200 hover:bg-red-50 hover:text-[#D92D20] flex items-center justify-center gap-2 h-10 text-xs font-bold rounded-xl"
+                    onClick={onLogout}
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    Sign Out of CleanCity
+                  </Button>
+                )}
+              </div>
             </div>
           </TabsContent>
 
-          <TabsContent value="reports" className="space-y-4 mt-3">
+          <TabsContent value="reports" className="space-y-4 mt-4">
             {/* My Reports */}
-            <div className="bg-white rounded-xl border border-[#E5E0D8] p-4 shadow-2xs">
-              <h3 className="font-bold text-[#000080] text-sm mb-3.5">{t.myReports}</h3>
+            <div className="bg-[#FAFBF8] rounded-2xl border border-[#138808]/20 p-5 shadow-sm">
+              <h3 className="font-bold text-[#000080] text-base mb-4">{t.myReports}</h3>
               
-              <div className="space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {userReports.map((report) => (
                   <motion.div
                     key={report.id}
-                    className="border border-[#E5E0D8] rounded-xl p-3 bg-[#F8F6F2] hover:bg-white cursor-pointer transition-colors"
+                    className="border border-[#138808]/20 rounded-xl p-4 bg-[#F4F9F2] hover:bg-[#EAF5E8]/60 cursor-pointer transition-colors"
                     onClick={() => onReportSelect?.(report)}
-                    whileHover={{ y: -1 }}
-                    whileTap={{ scale: 0.98 }}
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.99 }}
                   >
-                    <div className="flex gap-3">
-                      <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0 border border-[#E5E0D8] bg-white">
+                    <div className="flex gap-3.5">
+                      <div className="w-20 h-20 rounded-xl overflow-hidden shrink-0 border border-[#138808]/25 bg-slate-900">
                         <ImageWithFallback
                           src={report.imageUrl}
                           alt={report.title}
@@ -364,14 +379,14 @@ export function ProfileScreen({
                       </div>
                       
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between mb-1">
-                          <h4 className="text-xs font-bold text-[#17202A] truncate">{report.title}</h4>
-                          <Badge className={`text-[10px] font-bold ${getStatusColor(report.status)}`}>
+                        <div className="flex items-start justify-between mb-1 gap-2">
+                          <h4 className="text-xs sm:text-sm font-bold text-[#000080] truncate">{report.title}</h4>
+                          <Badge className={`text-[10px] font-bold shrink-0 ${getStatusColor(report.status)}`}>
                             {getStatusText(report.status)}
                           </Badge>
                         </div>
                         
-                        <p className="text-[11px] text-[#52606D] mb-1.5">
+                        <p className="text-[11px] text-[#52606D] mb-1.5 truncate">
                           {report.ward} • {formatTimeAgo(report.timestamp)}
                         </p>
                         
@@ -388,27 +403,27 @@ export function ProfileScreen({
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="text-[11px] font-bold h-7 py-0 px-2 flex items-center gap-1 bg-white border-[#E5E0D8] text-[#138808]"
+                                className="text-[11px] font-bold h-7 py-0 px-2.5 flex items-center gap-1 bg-[#EAF5E8] border-[#138808]/30 text-[#138808]"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   handleDownloadCertificate(report.id);
                                 }}
                               >
                                 <Download className="w-3 h-3" />
-                                Download Certificate
+                                Certificate
                               </Button>
                               
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="text-[11px] font-bold h-7 py-0 px-2 flex items-center gap-1 bg-white border-[#E5E0D8] text-[#52606D]"
+                                className="text-[11px] font-bold h-7 py-0 px-2.5 flex items-center gap-1 bg-[#EAF5E8] hover:bg-[#DFF0DC] border-[#138808]/30 text-[#000080]"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   handleReportAgain(report);
                                 }}
                               >
                                 <RotateCcw className="w-3 h-3" />
-                                Report Again
+                                Re-report
                               </Button>
                             </>
                           )}
@@ -427,22 +442,22 @@ export function ProfileScreen({
               </div>
               
               {userReports.length === 0 && (
-                <div className="text-center py-8 text-[#52606D]">
-                  <p className="text-xs font-medium">No complaints submitted by you yet</p>
+                <div className="text-center py-12 text-[#52606D] bg-[#EAF5E8]/40 rounded-xl border border-dashed border-[#138808]/30">
+                  <p className="text-sm font-semibold text-[#000080]">No complaints submitted by you yet</p>
+                  <p className="text-xs text-[#52606D] mt-1">Submit your first civic grievance to improve your city.</p>
                   <Button
-                    variant="outline"
                     size="sm"
-                    className="mt-3 bg-[#FF9933] text-[#17202A] border-0 font-bold text-xs"
+                    className="mt-4 bg-[#138808] hover:bg-[#0B6B06] text-white font-bold text-xs"
                     onClick={onReportAgain}
                   >
-                    {t.report}
+                    Report Civic Issue
                   </Button>
                 </div>
               )}
             </div>
           </TabsContent>
 
-          <TabsContent value="tech" className="mt-3">
+          <TabsContent value="tech" className="mt-4">
             <TechShowcase language={user.language} />
           </TabsContent>
         </Tabs>

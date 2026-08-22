@@ -36,7 +36,7 @@ interface ProgressBarProps {
 
 export function ProgressBar({ progress, className = '' }: ProgressBarProps) {
   return (
-    <div className={`w-full bg-gray-200 rounded-full h-2 ${className}`}>
+    <div className={`w-full bg-[#EAF5E8] border border-[#138808]/20 rounded-full h-2 ${className}`}>
       <motion.div
         className="bg-primary h-2 rounded-full"
         initial={{ width: 0 }}

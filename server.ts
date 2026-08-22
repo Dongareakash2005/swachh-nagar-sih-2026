@@ -1,15 +1,16 @@
 import express from 'express';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import { classifyCivicComplaint } from './server/aiService';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
+
+// API health check
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', service: 'Swachh Nagar Civic API' });
+});
 
 // API endpoint for real AI complaint classification
 app.post('/api/ai/classify', async (req, res) => {
@@ -39,12 +40,15 @@ app.post('/api/ai/classify', async (req, res) => {
 });
 
 // Serve static frontend in production
-app.use(express.static(path.join(__dirname, 'dist')));
+const distPath = path.join(process.cwd(), 'dist');
+app.use(express.static(distPath));
 
-app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+// In Express 5, wildcard routing uses *all or catch-all middleware
+app.get('*all', (req, res) => {
+  res.sendFile(path.join(distPath, 'index.html'));
 });
 
-app.listen(PORT, () => {
+app.listen(Number(PORT), '0.0.0.0', () => {
   console.log(`Swachh Nagar server listening on port ${PORT}`);
 });
+

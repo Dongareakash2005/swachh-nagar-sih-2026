@@ -91,9 +91,9 @@ export function OnboardingScreen({ onComplete, currentLanguage, customLanguage, 
 
   if (step === 'language') {
     return (
-      <div className="min-h-screen bg-[#F8F6F2] flex flex-col items-center justify-center p-6 text-[#17202A]">
+      <div className="min-h-screen bg-[#FAFBF8] flex flex-col items-center justify-center p-6 text-[#17202A]">
         <div className="text-center mb-6">
-          <div className="w-44 mx-auto mb-4 p-2 bg-white rounded-2xl border border-[#E5E0D8] shadow-md">
+          <div className="w-44 mx-auto mb-4 p-2 bg-[#EAF5E8] rounded-2xl border border-[#138808]/30 shadow-md">
             <img 
               src="/logo.svg" 
               alt="CleanCity Logo" 
@@ -120,7 +120,7 @@ export function OnboardingScreen({ onComplete, currentLanguage, customLanguage, 
                 ((option.value === 'others' && isOthersSelected) ||
                 (option.value !== 'others' && !isOthersSelected && currentLanguage === option.value))
                   ? 'bg-[#000080] text-white hover:bg-[#000066] shadow-xs'
-                  : 'text-[#17202A] hover:bg-white bg-white/80 border-[#E5E0D8]'
+                  : 'text-[#17202A] hover:bg-[#EAF5E8] bg-[#F4F9F2] border-[#138808]/25'
               }`}
               onClick={() => handleLanguageSelect(option.value)}
             >
@@ -134,7 +134,7 @@ export function OnboardingScreen({ onComplete, currentLanguage, customLanguage, 
 
           {/* When user selects "Others", show language preference prompt */}
           {isOthersSelected && (
-            <div className="mt-3 p-3.5 bg-white rounded-xl border border-[#FF9933]/40 shadow-xs space-y-2">
+            <div className="mt-3 p-3.5 bg-[#FFF1E3] rounded-xl border border-[#FF9933]/40 shadow-xs space-y-2">
               <label className="block text-xs font-bold text-[#17202A]">
                 Which language do you prefer?
               </label>
@@ -146,7 +146,7 @@ export function OnboardingScreen({ onComplete, currentLanguage, customLanguage, 
                   setCustomLangInput(e.target.value);
                   onLanguageChange('others', e.target.value);
                 }}
-                className="w-full bg-[#F8F6F2] border-[#E5E0D8] text-xs font-medium"
+                className="w-full bg-[#FAFBF8] border-[#FF9933]/30 text-xs font-medium"
                 autoFocus
               />
             </div>
@@ -164,9 +164,9 @@ export function OnboardingScreen({ onComplete, currentLanguage, customLanguage, 
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F6F2] flex flex-col items-center justify-center p-6 text-[#17202A]">
+    <div className="min-h-screen bg-[#FAFBF8] flex flex-col items-center justify-center p-6 text-[#17202A]">
       <div className="text-center mb-6">
-        <div className="w-44 mx-auto mb-4 p-2 bg-white rounded-2xl border border-[#E5E0D8] shadow-md">
+        <div className="w-44 mx-auto mb-4 p-2 bg-[#EAF5E8] rounded-2xl border border-[#138808]/30 shadow-md">
           <img 
             src="/logo.svg" 
             alt="CleanCity Logo" 
@@ -181,7 +181,7 @@ export function OnboardingScreen({ onComplete, currentLanguage, customLanguage, 
 
       {locationStep === 'request' && (
         <div className="w-full max-w-sm space-y-4">
-          <div className="text-center mb-4 bg-white p-4 rounded-xl border border-[#E5E0D8] shadow-2xs">
+          <div className="text-center mb-4 bg-[#F4F9F2] p-4 rounded-xl border border-[#138808]/25 shadow-2xs">
             <h2 className="text-base font-bold text-[#17202A] mb-1">{t.requestLocation}</h2>
             <p className="text-xs text-[#52606D] leading-relaxed">
               {t.allowLocation}
@@ -199,7 +199,7 @@ export function OnboardingScreen({ onComplete, currentLanguage, customLanguage, 
       )}
 
       {locationStep === 'detecting' && (
-        <div className="text-center p-6 bg-white rounded-xl border border-[#E5E0D8] shadow-2xs w-full max-w-sm">
+        <div className="text-center p-6 bg-[#F4F9F2] rounded-xl border border-[#138808]/25 shadow-2xs w-full max-w-sm">
           <Loader className="w-8 h-8 animate-spin text-[#000080] mx-auto mb-3" />
           <p className="text-xs font-bold text-[#17202A]">{t.detectingLocation}</p>
           <p className="text-[11px] text-[#52606D] mt-1">Acquiring high-precision GPS coordinates...</p>
@@ -242,7 +242,7 @@ export function OnboardingScreen({ onComplete, currentLanguage, customLanguage, 
             }
           }}
         >
-          <SelectTrigger className="w-auto bg-white border-[#E5E0D8] text-xs font-bold text-[#17202A]">
+          <SelectTrigger className="w-auto bg-[#F4F9F2] border-[#138808]/30 text-xs font-bold text-[#17202A]">
             <Languages className="w-4 h-4 mr-2 text-[#000080]" />
             <SelectValue />
           </SelectTrigger>

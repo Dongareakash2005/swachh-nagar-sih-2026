@@ -92,7 +92,7 @@ export function FloatingActionButton({
           className={`w-14 h-14 rounded-full shadow-xl border-0 transition-all duration-200 ${
             isExpanded 
               ? 'bg-[#D92D20] hover:bg-[#b8251a] text-white rotate-45' 
-              : 'bg-[#FF9933] hover:bg-[#e88825] text-[#17202A] border-2 border-white/60 shadow-lg'
+              : 'bg-[#138808] hover:bg-[#0B6B06] text-white border-2 border-white/40 shadow-lg'
           }`}
           onClick={() => isExpanded ? setIsExpanded(false) : setIsExpanded(true)}
         >

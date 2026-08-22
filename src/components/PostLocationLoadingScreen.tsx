@@ -8,7 +8,7 @@ interface PostLocationLoadingScreenProps {
 
 export function PostLocationLoadingScreen({ detectedLocation }: PostLocationLoadingScreenProps) {
   return (
-    <div className="min-h-screen bg-[#F8F6F2] flex flex-col items-center justify-center p-6 text-[#17202A]">
+    <div className="min-h-screen bg-[#FAFBF8] flex flex-col items-center justify-center p-6 text-[#17202A]">
       <motion.div 
         className="text-center w-full max-w-sm"
         initial={{ opacity: 0, y: 20 }}
@@ -17,7 +17,7 @@ export function PostLocationLoadingScreen({ detectedLocation }: PostLocationLoad
       >
         {/* Success Icon */}
         <motion.div 
-          className="w-16 h-16 bg-[#EAF5E8] border-2 border-green-300 rounded-full flex items-center justify-center mx-auto mb-5 shadow-xs"
+          className="w-16 h-16 bg-[#EAF5E8] border-2 border-[#138808]/40 rounded-full flex items-center justify-center mx-auto mb-5 shadow-xs"
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ delay: 0.2, duration: 0.5, type: "spring" }}
@@ -30,7 +30,7 @@ export function PostLocationLoadingScreen({ detectedLocation }: PostLocationLoad
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.4, duration: 0.6 }}
-          className="bg-white p-4 rounded-xl border border-[#E5E0D8] shadow-2xs mb-5"
+          className="bg-[#F4F9F2] p-4 rounded-xl border border-[#138808]/25 shadow-2xs mb-5"
         >
           <h2 className="text-sm font-bold text-[#17202A] mb-1">GPS Location Verified</h2>
           <div className="flex items-center justify-center space-x-1.5 mt-2">

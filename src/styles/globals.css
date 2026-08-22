@@ -13,8 +13,15 @@
 .leaflet-popup-content-wrapper {
   z-index: 1002 !important;
   position: relative !important;
-  background: white !important;
+  background: #FAFBF8 !important;
+  color: #17202A !important;
+  border: 1px solid rgba(19, 136, 8, 0.3) !important;
+  border-radius: 12px !important;
   box-shadow: 0 4px 20px rgba(0,0,0,0.3) !important;
+}
+
+.leaflet-popup-tip {
+  background: #FAFBF8 !important;
 }
 
 .leaflet-popup-content {
@@ -30,43 +37,43 @@
 
 :root {
   --font-size: 16px;
-  --background: #F8F6F2;
+  --background: #FAFBF8;
   --foreground: #17202A;
-  --card: #F8F6F2;
+  --card: #FAFBF8;
   --card-foreground: #17202A;
-  --popover: #F8F6F2;
+  --popover: #FAFBF8;
   --popover-foreground: #17202A;
-  --primary: #FF9933;
-  --primary-foreground: #17202A;
-  --secondary: #EAF0FA;
+  --primary: #138808;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EAF5E8;
   --secondary-foreground: #000080;
-  --muted: #F8F6F2;
+  --muted: #F4F9F2;
   --muted-foreground: #52606D;
   --accent: #FF9933;
-  --accent-foreground: #17202A;
-  --destructive: #D92D20;
-  --destructive-foreground: #ffffff;
-  --border: rgba(23, 32, 42, 0.12);
+  --accent-foreground: #000080;
+  --destructive: #D32F2F;
+  --destructive-foreground: #FFFFFF;
+  --border: rgba(19, 136, 8, 0.2);
   --input: transparent;
-  --input-background: #EAF0FA;
-  --switch-background: #cbd5e1;
+  --input-background: #EAF5E8;
+  --switch-background: #EAF5E8;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --ring: #FF9933;
+  --ring: #138808;
   --chart-1: #FF9933;
   --chart-2: #138808;
   --chart-3: #000080;
-  --chart-4: #0B1F3A;
-  --chart-5: #D92D20;
+  --chart-4: #0B6B06;
+  --chart-5: #D32F2F;
   --radius: 0.625rem;
-  --sidebar: #F8F6F2;
+  --sidebar: #FAFBF8;
   --sidebar-foreground: #17202A;
   --sidebar-primary: #000080;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #EAF0FA;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #EAF5E8;
   --sidebar-accent-foreground: #000080;
-  --sidebar-border: #e2e8f0;
-  --sidebar-ring: #FF9933;
+  --sidebar-border: rgba(19, 136, 8, 0.2);
+  --sidebar-ring: #138808;
 }
 
 .dark {

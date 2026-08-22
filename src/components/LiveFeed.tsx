@@ -69,19 +69,19 @@ export function LiveFeed({ isVisible }: LiveFeedProps) {
 
   const getIcon = (type: LiveUpdate['type']) => {
     switch (type) {
-      case 'resolved': return <CheckCircle className="w-4 h-4 text-green-500" />;
-      case 'status_update': return <Clock className="w-4 h-4 text-blue-500" />;
-      case 'department_assigned': return <AlertCircle className="w-4 h-4 text-orange-500" />;
-      case 'new_report': return <Zap className="w-4 h-4 text-purple-500" />;
+      case 'resolved': return <CheckCircle className="w-4 h-4 text-[#138808]" />;
+      case 'status_update': return <Clock className="w-4 h-4 text-[#000080]" />;
+      case 'department_assigned': return <AlertCircle className="w-4 h-4 text-[#D97706]" />;
+      case 'new_report': return <Zap className="w-4 h-4 text-[#000080]" />;
     }
   };
 
   const getBadgeColor = (type: LiveUpdate['type']) => {
     switch (type) {
-      case 'resolved': return 'bg-green-100 text-green-800';
-      case 'status_update': return 'bg-blue-100 text-blue-800';
-      case 'department_assigned': return 'bg-orange-100 text-orange-800';
-      case 'new_report': return 'bg-purple-100 text-purple-800';
+      case 'resolved': return 'bg-[#EAF5E8] text-[#138808] border border-[#138808]/30 font-bold';
+      case 'status_update': return 'bg-[#EAF0FA] text-[#000080] border border-[#000080]/30 font-bold';
+      case 'department_assigned': return 'bg-[#FFF1E3] text-[#D97706] border border-[#FF9933]/40 font-bold';
+      case 'new_report': return 'bg-[#EAF0FA] text-[#000080] border border-[#000080]/30 font-bold';
     }
   };
 
@@ -98,31 +98,31 @@ export function LiveFeed({ isVisible }: LiveFeedProps) {
   if (!isVisible || updates.length === 0) return null;
 
   return (
-    <div className="fixed top-20 left-4 right-4 z-30 max-w-sm mx-auto">
+    <div className="fixed top-20 right-4 z-40 max-w-sm w-full">
       <AnimatePresence>
         {updates.slice(0, 1).map((update) => (
           <motion.div
             key={update.id}
-            initial={{ opacity: 0, y: -50, scale: 0.9 }}
+            initial={{ opacity: 0, y: -20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -50, scale: 0.9 }}
-            transition={{ duration: 0.4, ease: "easeOut" }}
-            className="bg-white border border-gray-200 rounded-lg shadow-lg p-3 mb-2"
+            exit={{ opacity: 0, y: -20, scale: 0.95 }}
+            transition={{ duration: 0.3, ease: "easeOut" }}
+            className="bg-[#FAFBF8] border-2 border-[#138808]/30 rounded-2xl shadow-xl p-3.5 mb-2 backdrop-blur-md"
           >
             <div className="flex items-start gap-3">
-              <div className="flex-shrink-0 mt-0.5">
+              <div className="shrink-0 mt-0.5">
                 {getIcon(update.type)}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <Badge className={`text-xs ${getBadgeColor(update.type)}`}>
+                  <Badge className={`text-[10px] px-2 py-0.5 ${getBadgeColor(update.type)}`}>
                     Live Update
                   </Badge>
-                  <span className="text-xs text-gray-500">
+                  <span className="text-[11px] text-[#52606D]">
                     {formatTimeAgo(update.timestamp)}
                   </span>
                 </div>
-                <p className="text-sm text-gray-800 leading-tight">
+                <p className="text-xs font-semibold text-[#17202A] leading-snug">
                   {update.message}
                 </p>
               </div>

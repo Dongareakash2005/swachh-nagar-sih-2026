@@ -49,7 +49,7 @@ export function HomeScreen({
       'streetlight': { name: 'ED', fullName: 'Electrical Department', color: 'bg-[#FFF1E3] text-[#D97706] border border-[#D97706]/20' },
       'water': { name: 'WSD', fullName: 'Water Supply Department', color: 'bg-[#EAF0FA] text-[#000080] border border-[#000080]/20' },
       'drainage': { name: 'DD', fullName: 'Drainage Department', color: 'bg-[#EAF0FA] text-[#000080] border border-[#000080]/20' },
-      'other': { name: 'MC', fullName: 'Municipal Corporation', color: 'bg-[#F8F6F2] text-[#52606D] border border-slate-200' }
+      'other': { name: 'MC', fullName: 'Municipal Corporation', color: 'bg-[#FAFBF8] text-[#52606D] border border-[#138808]/20' }
     };
     return departments[issueType.toLowerCase()] || departments.other;
   };
@@ -77,7 +77,7 @@ export function HomeScreen({
       case 'submitted': return 'bg-[#FFF1E3] text-[#17202A] border border-[#FF9933]/50';
       case 'in_progress': return 'bg-[#EAF0FA] text-[#000080] border border-[#000080]/50';
       case 'resolved': return 'bg-[#EAF5E8] text-[#138808] border border-[#138808]/50';
-      default: return 'bg-[#F8F6F2] text-[#52606D] border border-slate-200';
+      default: return 'bg-[#FAFBF8] text-[#52606D] border border-[#138808]/20';
     }
   };
 
@@ -143,120 +143,127 @@ export function HomeScreen({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F6F2] text-[#17202A]">
+    <div className="min-h-screen bg-[#F4F9F2] text-[#17202A] w-full">
       {/* Header */}
-      <div className="bg-[#0B1F3A] text-white border-b-2 border-[#FF9933] sticky top-0 z-40 shadow-md">
-        <div className="p-4">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <div className="flex items-center gap-2.5">
+      <div className="bg-[#000080] text-white border-b-4 border-[#138808] sticky top-0 z-40 shadow-md">
+        <div className="max-w-7xl mx-auto p-4 sm:px-6">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
                 <img 
                   src="/logo.svg" 
                   alt="CleanCity Official Logo" 
-                  className="h-8 w-auto object-contain bg-white px-1.5 py-0.5 rounded-md"
+                  className="h-9 w-auto object-contain bg-[#EAF0FA] px-2 py-1 rounded-lg border border-[#000080]/30 shadow-xs"
                 />
                 <div>
-                  <h1 className="text-xl font-bold text-white tracking-tight leading-none">CleanCity</h1>
-                  <p className="text-[11px] text-[#FFF1E3] mt-1">{user.district || 'Wadala, Mumbai'} • National Civic Portal</p>
+                  <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight leading-none">CleanCity</h1>
+                  <p className="text-xs text-[#EAF5E8] mt-1 font-medium">{user.district || 'Wadala, Mumbai'} • National Civic Grievance Portal</p>
                 </div>
               </div>
             </div>
-            <div className="text-right">
-              <div className="text-xs font-bold text-[#138808] bg-[#EAF5E8] px-2.5 py-1 rounded-md shadow-xs inline-block">
-                {filteredReports.length} Active Reports
+
+            <div className="flex items-center gap-3 self-start md:self-auto">
+              <div className="text-xs font-bold text-[#0B6B06] bg-[#EAF5E8] px-3 py-1.5 rounded-lg shadow-xs border border-[#138808]/30 flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#138808] animate-pulse"></span>
+                <span>{filteredReports.length} Active Local Reports</span>
               </div>
-              <div className="text-[10px] text-slate-300 mt-0.5">Real-time DB updates</div>
             </div>
           </div>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#52606D] w-4 h-4" />
+
+          <div className="relative max-w-2xl">
+            <Search className="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-[#138808] w-4 h-4" />
             <Input
-              placeholder={t.search}
+              placeholder={`${t.search} (Ward, street, issue type...)`}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 bg-[#F8F6F2] text-[#17202A] placeholder:text-[#6B7280] border-0 focus-visible:ring-2 focus-visible:ring-[#FF9933] shadow-inner"
+              className="pl-10 bg-[#EAF5E8]/95 text-[#000080] placeholder:text-[#52606D] border border-[#138808]/30 focus-visible:ring-2 focus-visible:ring-[#138808] shadow-inner font-medium h-10 rounded-xl"
             />
           </div>
         </div>
       </div>
 
-      {/* Reports Feed */}
-      <div className="p-3 space-y-4 bg-[#F8F6F2]">
-        {filteredReports.map((report) => (
-          <motion.div
-            key={report.id}
-            className="bg-white rounded-xl shadow-xs border border-[#E5E0D8] overflow-hidden cursor-pointer hover:shadow-md transition-all duration-200 h-96 flex flex-col"
-            onClick={() => onReportSelect(report)}
-            whileHover={{ y: -2 }}
-            whileTap={{ scale: 0.98 }}
-          >
-            {/* Location full width at top */}
-            <div className="pl-4 pr-4 pt-3 pb-2.5 bg-[#EAF0FA]/50 border-b border-[#E5E0D8]">
-              <div className="flex items-center gap-2 mb-1">
-                <MapPin className="w-4 h-4 text-[#000080]" />
-                <span className="font-bold text-[#000080] text-sm">{report.ward}</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-[#52606D]">{report.street}</span>
-                <span className="text-[#6B7280]">•</span>
-                <span className="text-xs font-semibold text-[#138808]">{report.distance}km away</span>
-                <div className="flex items-center justify-center gap-1 ml-auto">
-                  <Clock className="w-3 h-3 text-[#52606D]" />
-                  <span className="text-[11px] text-[#52606D]">{formatTimeAgo(report.timestamp)}</span>
+      {/* Reports Feed Container */}
+      <div className="max-w-7xl mx-auto p-4 sm:p-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredReports.map((report) => (
+            <motion.div
+              key={report.id}
+              className="bg-[#FAFBF8] rounded-2xl shadow-sm border border-[#138808]/25 overflow-hidden cursor-pointer hover:shadow-lg hover:border-[#138808]/50 transition-all duration-200 h-[430px] flex flex-col"
+              onClick={() => onReportSelect(report)}
+              whileHover={{ y: -3 }}
+              whileTap={{ scale: 0.99 }}
+            >
+              {/* Location full width at top */}
+              <div className="px-4 py-3 bg-[#EAF5E8]/80 border-b border-[#138808]/20">
+                <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <MapPin className="w-4 h-4 text-[#138808] shrink-0" />
+                    <span className="font-bold text-[#000080] text-sm truncate">{report.ward}</span>
+                  </div>
+                  <Badge className={`text-[11px] px-2 py-0.5 font-bold shrink-0 ${getStatusColor(report.status)}`}>
+                    {getStatusText(report.status)}
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between text-xs text-[#52606D]">
+                  <span className="truncate pr-2">{report.street}</span>
+                  <div className="flex items-center gap-1 shrink-0 font-medium text-[#138808]">
+                    <Clock className="w-3 h-3 text-[#52606D]" />
+                    <span className="text-[11px] text-[#52606D]">{formatTimeAgo(report.timestamp)}</span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* Report title and description */}
-            <div className="mt-2.5 px-4 pb-2 flex-shrink-0">
-              <h4 className="font-bold text-[#000080] text-base mb-1 leading-snug line-clamp-2">{report.title}</h4>
-              <p className="text-sm text-[#52606D] leading-relaxed line-clamp-2">{report.description}</p>
-            </div>
-            
-            {/* Media Carousel - Fixed height container */}
-            <div className="relative flex-1 min-h-0 bg-slate-900">
-              <MediaCarousel
-                media={report.media || [{
-                  id: `${report.id}-main`,
-                  type: 'image',
-                  url: report.imageUrl
-                }]}
-                className="w-full h-full"
-              />
-              {report.isTamperDetected && (
-                <div className="absolute top-3 right-3 bg-[#FF9933] text-[#17202A] text-xs px-2.5 py-1 rounded-full font-bold shadow-md">
-                  ⚠️ AI Verified
-                </div>
-              )}
-            </div>
+              {/* Report title and description */}
+              <div className="px-4 py-2.5 flex-shrink-0 bg-[#FAFBF8]">
+                <h4 className="font-bold text-[#000080] text-base mb-1 leading-snug line-clamp-1">{report.title}</h4>
+                <p className="text-xs text-[#52606D] leading-relaxed line-clamp-2">{report.description}</p>
+              </div>
+              
+              {/* Media Carousel - Fixed height container */}
+              <div className="relative flex-1 min-h-0 bg-slate-900 overflow-hidden">
+                <MediaCarousel
+                  media={report.media || [{
+                    id: `${report.id}-main`,
+                    type: 'image',
+                    url: report.imageUrl
+                  }]}
+                  className="w-full h-full"
+                />
+                {report.isTamperDetected && (
+                  <div className="absolute top-3 right-3 bg-[#138808] text-white text-[11px] px-2.5 py-1 rounded-full font-bold shadow-md">
+                    ✓ AI Verified
+                  </div>
+                )}
+                {report.distance !== undefined && (
+                  <div className="absolute bottom-2.5 left-2.5 bg-[#000080]/90 backdrop-blur-xs text-white text-[10px] px-2 py-0.5 rounded-md font-semibold">
+                    📍 {report.distance}km away
+                  </div>
+                )}
+              </div>
 
-            {/* Actions */}
-            <div className="px-4 pb-3 pt-2.5 bg-white border-t border-[#E5E0D8] flex-shrink-0">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <motion.button
-                    className={`flex items-center gap-1.5 text-xs font-bold transition-all duration-200 px-3 py-1.5 rounded-lg shadow-2xs ${
-                      report.hasUserUpvoted 
-                        ? 'text-[#138808] bg-[#EAF5E8] border border-[#138808]/40' 
-                        : 'text-[#17202A] bg-[#F8F6F2] hover:bg-[#FFF1E3] border border-[#E5E0D8] hover:text-[#000080]'
-                    }`}
-                    onClick={(e: React.MouseEvent) => handleUpvoteClick(e, report.id)}
-                    whileTap={{ scale: 1.1 }}
-                  >
-                    <motion.div
-                      animate={report.hasUserUpvoted ? { scale: [1, 1.3, 1] } : {}}
-                      transition={{ duration: 0.3 }}
+              {/* Actions */}
+              <div className="px-4 py-3 bg-[#F4F9F2] border-t border-[#138808]/20 flex-shrink-0">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <motion.button
+                      className={`flex items-center gap-1.5 text-xs font-bold transition-all duration-200 px-3 py-1.5 rounded-lg shadow-2xs ${
+                        report.hasUserUpvoted 
+                          ? 'text-white bg-[#138808] border border-[#0B6B06]' 
+                          : 'text-[#000080] bg-[#EAF5E8] hover:bg-[#DFF0DC] border border-[#138808]/30'
+                      }`}
+                      onClick={(e: React.MouseEvent) => handleUpvoteClick(e, report.id)}
+                      whileTap={{ scale: 1.08 }}
                     >
-                      <ArrowUp className={`w-4 h-4 ${report.hasUserUpvoted ? 'fill-current' : ''}`} />
-                    </motion.div>
-                    <span>{report.upvotes}</span>
-                  </motion.button>
+                      <ArrowUp className={`w-3.5 h-3.5 ${report.hasUserUpvoted ? 'text-white fill-current' : 'text-[#138808]'}`} />
+                      <span>{report.upvotes} Upvotes</span>
+                    </motion.button>
+                    
+                    <button className="flex items-center gap-1.5 text-xs font-bold text-[#000080] hover:text-[#138808] transition-all duration-200 px-3 py-1.5 rounded-lg shadow-2xs bg-[#EAF5E8] hover:bg-[#DFF0DC] border border-[#138808]/30">
+                      <MessageCircle className="w-3.5 h-3.5 text-[#138808]" />
+                      <span>{report.comments.length}</span>
+                    </button>
+                  </div>
                   
-                  <button className="flex items-center gap-1.5 text-xs font-bold text-[#17202A] hover:text-[#000080] transition-all duration-200 px-3 py-1.5 rounded-lg shadow-2xs bg-[#F8F6F2] hover:bg-[#EAF0FA] border border-[#E5E0D8]">
-                    <MessageCircle className="w-4 h-4 text-[#000080]" />
-                    <span>{report.comments.length}</span>
-                  </button>
-
                   {/* Priority indicator */}
                   {report.priority && (
                     <div className={`flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${
@@ -277,19 +284,21 @@ export function HomeScreen({
                     </div>
                   )}
                 </div>
-                
-                {/* Status badge */}
-                <Badge className={`text-xs px-2 py-0.5 font-bold ${getStatusColor(report.status)}`}>
-                  {getStatusText(report.status)}
-                </Badge>
               </div>
-            </div>
-          </motion.div>
-        ))}
+            </motion.div>
+          ))}
+        </div>
 
         {filteredReports.length === 0 && (
-          <div className="text-center py-12 text-[#52606D] bg-[#F8F6F2] rounded-xl border border-dashed border-[#E5E0D8]">
-            <p className="font-medium">No reports found for your search.</p>
+          <div className="text-center py-16 text-[#52606D] bg-[#EAF5E8]/50 rounded-2xl border-2 border-dashed border-[#138808]/30 my-8">
+            <p className="font-bold text-base text-[#000080]">No civic reports found matching your filter.</p>
+            <p className="text-xs text-[#52606D] mt-1">Try changing your search term or submit a new grievance.</p>
+            <Button
+              className="mt-4 bg-[#138808] hover:bg-[#0B6B06] text-white font-bold text-xs"
+              onClick={onReportAgain}
+            >
+              Report New Civic Issue
+            </Button>
           </div>
         )}
       </div>

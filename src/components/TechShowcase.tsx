@@ -63,7 +63,7 @@ export function TechShowcase({ language }: TechShowcaseProps) {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
         {features.map((feature, index) => (
           <motion.div
             key={feature.title}
@@ -71,13 +71,13 @@ export function TechShowcase({ language }: TechShowcaseProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.05 }}
           >
-            <Card className="p-3.5 bg-white border-[#E5E0D8] rounded-xl shadow-2xs">
+            <Card className="p-4 bg-[#FAFBF8] border-[#138808]/20 rounded-2xl shadow-xs hover:border-[#138808]/40 transition-all h-full">
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-lg bg-[#EAF0FA] flex items-center justify-center shrink-0">
-                  <feature.icon className="w-4 h-4 text-[#000080]" />
+                <div className="w-9 h-9 rounded-xl bg-[#EAF0FA] flex items-center justify-center shrink-0 border border-[#000080]/15">
+                  <feature.icon className="w-4.5 h-4.5 text-[#000080]" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-bold text-xs text-[#17202A] mb-0.5">{feature.title}</h3>
+                  <h3 className="font-bold text-xs sm:text-sm text-[#000080] mb-0.5">{feature.title}</h3>
                   <p className="text-[11px] text-[#52606D] leading-relaxed">
                     {feature.description}
                   </p>

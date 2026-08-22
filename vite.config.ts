@@ -1,6 +1,7 @@
 
   import { defineConfig, Plugin } from 'vite';
   import react from '@vitejs/plugin-react-swc';
+  import tailwindcss from '@tailwindcss/vite';
   import path from 'path';
   import fs from 'fs';
   import { classifyCivicComplaint } from './server/aiService';
@@ -105,7 +106,7 @@
     const { url: supabaseUrl, key: supabaseAnonKey } = getEnvCredentials();
 
     return {
-      plugins: [react(), viteAiApiPlugin()],
+      plugins: [react(), tailwindcss(), viteAiApiPlugin()],
       define: {
         'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(supabaseUrl),
         'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(supabaseAnonKey),

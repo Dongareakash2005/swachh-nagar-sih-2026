@@ -448,7 +448,7 @@ export default function App() {
   // If citizen is NOT authenticated with Supabase Auth, display real AuthScreen
   if (!session) {
     return (
-      <div className="min-h-screen bg-background w-full mx-auto relative mobile-container">
+      <div className="min-h-screen bg-background w-full relative">
         <AuthScreen 
           onAuthenticated={async () => {
             const { data } = await supabase.auth.getSession();
@@ -469,7 +469,6 @@ export default function App() {
   if (isPostLocationLoading) {
     return (
       <>
-        <SIHBackground />
         <PostLocationLoadingScreen detectedLocation={user.district} />
       </>
     );
@@ -478,124 +477,119 @@ export default function App() {
   // Onboarding screen if not completed
   if (!hasCompletedOnboarding) {
     return (
-      <>
-        <SIHBackground />
-        <div className="min-h-screen bg-background w-full mx-auto relative mobile-container">
-          <OnboardingScreen 
-            onComplete={handleCompleteOnboarding}
-            currentLanguage={user.language}
-            customLanguage={user.customLanguage}
-            onLanguageChange={handleLanguageChange}
-          />
-          <Toaster />
-        </div>
-      </>
+      <div className="min-h-screen bg-background w-full relative">
+        <OnboardingScreen 
+          onComplete={handleCompleteOnboarding}
+          currentLanguage={user.language}
+          customLanguage={user.customLanguage}
+          onLanguageChange={handleLanguageChange}
+        />
+        <Toaster />
+      </div>
     );
   }
 
   return (
-    <>
-      <SIHBackground />
-      <div className="min-h-screen bg-background w-full mx-auto relative mobile-container">
-        <DesktopMobileNotice />
-        {currentScreen !== 'map' && (
-          <div className="pb-20">
-            {currentScreen === 'home' && (
-              <HomeScreen 
-                reports={reports}
-                user={user}
-                onReportSelect={setSelectedReport}
-                onUpvote={handleUpvote}
-                onAddComment={handleAddComment}
-                selectedReport={selectedReport}
-                onCloseModal={() => setSelectedReport(null)}
-                onReportAgain={() => setCurrentScreen('report')}
-              />
-            )}
-            
-            {currentScreen === 'analytics' && (
-              <AnalyticsScreen 
-                reports={reports}
-                user={user}
-              />
-            )}
-            
-            {currentScreen === 'report' && (
-              <ReportScreen 
-                user={user}
-                onSubmit={handleAddReport}
-                onCancel={() => setCurrentScreen('home')}
-              />
-            )}
-            
-            {currentScreen === 'profile' && (
-              <ProfileScreen 
-                reports={reports}
-                user={user}
-                onLanguageChange={handleLanguageChange}
-                onToggleOnline={() => setUser(prev => ({ ...prev, isOnline: !prev.isOnline }))}
-                onReportAgain={() => setCurrentScreen('report')}
-                onReportSelect={setSelectedReport}
-                onLogout={handleLogout}
-                onOpenAdmin={() => setCurrentScreen('admin')}
-              />
-            )}
+    <div className="min-h-screen bg-[#FAFBF8] w-full relative flex flex-col">
+      {currentScreen !== 'map' && (
+        <div className="pb-24 w-full flex-1">
+          {currentScreen === 'home' && (
+            <HomeScreen 
+              reports={reports}
+              user={user}
+              onReportSelect={setSelectedReport}
+              onUpvote={handleUpvote}
+              onAddComment={handleAddComment}
+              selectedReport={selectedReport}
+              onCloseModal={() => setSelectedReport(null)}
+              onReportAgain={() => setCurrentScreen('report')}
+            />
+          )}
+          
+          {currentScreen === 'analytics' && (
+            <AnalyticsScreen 
+              reports={reports}
+              user={user}
+            />
+          )}
+          
+          {currentScreen === 'report' && (
+            <ReportScreen 
+              user={user}
+              onSubmit={handleAddReport}
+              onCancel={() => setCurrentScreen('home')}
+            />
+          )}
+          
+          {currentScreen === 'profile' && (
+            <ProfileScreen 
+              reports={reports}
+              user={user}
+              onLanguageChange={handleLanguageChange}
+              onToggleOnline={() => setUser(prev => ({ ...prev, isOnline: !prev.isOnline }))}
+              onReportAgain={() => setCurrentScreen('report')}
+              onReportSelect={setSelectedReport}
+              onLogout={handleLogout}
+              onOpenAdmin={() => setCurrentScreen('admin')}
+            />
+          )}
 
-            {currentScreen === 'admin' && (
-              <AdminScreen
-                reports={reports}
-                user={user}
-                onBackToCitizen={() => setCurrentScreen('home')}
-                onRefreshReports={async () => {
-                  await loadReports(user.district);
-                }}
-                onReportSelect={setSelectedReport}
-                onReportUpdated={handleReportStatusChange}
-                onReportDeleted={(deletedId) => {
-                  setReports((prev) => prev.filter((r) => r.id !== deletedId));
-                  if (selectedReport?.id === deletedId) {
-                    setSelectedReport(null);
-                  }
-                }}
-                onGrantAdminAccess={handleGrantAdminAccess}
-              />
-            )}
-          </div>
-        )}
-        
-        {currentScreen === 'map' && (
+          {currentScreen === 'admin' && (
+            <AdminScreen
+              reports={reports}
+              user={user}
+              onBackToCitizen={() => setCurrentScreen('home')}
+              onRefreshReports={async () => {
+                await loadReports(user.district);
+              }}
+              onReportSelect={setSelectedReport}
+              onReportUpdated={handleReportStatusChange}
+              onReportDeleted={(deletedId) => {
+                setReports((prev) => prev.filter((r) => r.id !== deletedId));
+                if (selectedReport?.id === deletedId) {
+                  setSelectedReport(null);
+                }
+              }}
+              onGrantAdminAccess={handleGrantAdminAccess}
+            />
+          )}
+        </div>
+      )}
+      
+      {currentScreen === 'map' && (
+        <div className="w-full flex-1 min-h-[calc(100vh-5rem)]">
           <LeafletMapScreen 
             reports={reports}
             user={user}
             onReportSelect={setSelectedReport}
             onUpvote={handleUpvote}
           />
-        )}
+        </div>
+      )}
 
-        {currentScreen !== 'admin' && (
-          <BottomNavigation 
-            currentScreen={currentScreen}
-            onScreenChange={setCurrentScreen}
-            language={user.language}
+      {currentScreen !== 'admin' && (
+        <BottomNavigation 
+          currentScreen={currentScreen}
+          onScreenChange={setCurrentScreen}
+          language={user.language}
+        />
+      )}
+
+      {/* Real Complaint Status Tracking Modal */}
+      <AnimatePresence>
+        {selectedReport && (
+          <ComplaintTrackingModal
+            report={selectedReport}
+            user={user}
+            onClose={() => setSelectedReport(null)}
+            onStatusChange={handleReportStatusChange}
+            onUpvote={handleUpvote}
+            onAddComment={handleAddComment}
           />
         )}
-
-        {/* Real Complaint Status Tracking Modal */}
-        <AnimatePresence>
-          {selectedReport && (
-            <ComplaintTrackingModal
-              report={selectedReport}
-              user={user}
-              onClose={() => setSelectedReport(null)}
-              onStatusChange={handleReportStatusChange}
-              onUpvote={handleUpvote}
-              onAddComment={handleAddComment}
-            />
-          )}
-        </AnimatePresence>
-        
-        <Toaster />
-      </div>
-    </>
+      </AnimatePresence>
+      
+      <Toaster />
+    </div>
   );
 }

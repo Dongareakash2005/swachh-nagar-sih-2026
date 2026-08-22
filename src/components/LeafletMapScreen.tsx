@@ -38,20 +38,21 @@ export function LeafletMapScreen({ reports, user, onReportSelect, onUpvote }: Le
   const t = translations[user.language];
 
   const filterOptions: { value: FilterType; label: string; color: string }[] = [
-    { value: 'all', label: t.allReports, color: 'bg-gray-500' },
-    { value: 'road', label: t.road, color: 'bg-red-500' },
-    { value: 'garbage', label: t.garbage, color: 'bg-orange-500' },
-    { value: 'water', label: t.water, color: 'bg-blue-500' },
-    { value: 'streetlight', label: t.streetlight, color: 'bg-yellow-500' },
-    { value: 'unresolved', label: t.unresolved, color: 'bg-red-600' }
+    { value: 'all', label: t.allReports, color: 'bg-[#000080]' },
+    { value: 'road', label: t.road, color: 'bg-[#D32F2F]' },
+    { value: 'garbage', label: t.garbage, color: 'bg-[#FF9933]' },
+    { value: 'water', label: t.water, color: 'bg-[#000080]' },
+    { value: 'streetlight', label: t.streetlight, color: 'bg-[#FF9933]' },
+    { value: 'unresolved', label: t.unresolved, color: 'bg-[#D32F2F]' }
   ];
 
   const getStatusColor = (status: Report['status']) => {
     switch (status) {
-      case 'pending': return '#ef4444';
-      case 'submitted': return '#f59e0b';
-      case 'resolved': return '#10b981';
-      default: return '#6b7280';
+      case 'pending': return '#D32F2F';
+      case 'acknowledged': return '#000080';
+      case 'submitted': return '#FF9933';
+      case 'resolved': return '#138808';
+      default: return '#52606D';
     }
   };
 
@@ -295,16 +296,16 @@ export function LeafletMapScreen({ reports, user, onReportSelect, onUpvote }: Le
   }, [filteredReports, reportCoordinates, selectedPin, t]);
 
   return (
-    <div className="flex flex-col bg-[#F8F6F2] relative" style={{ height: 'calc(100vh - 5rem)' }}>
+    <div className="flex flex-col bg-[#F4F9F2] relative" style={{ height: 'calc(100vh - 5rem)' }}>
       {/* Header */}
-      <div className="bg-[#0B1F3A] text-white border-b-2 border-[#FF9933] sticky top-0 z-50 flex-shrink-0 shadow-xs">
-        <div className="p-4">
+      <div className="bg-[#000080] text-white border-b-4 border-[#138808] sticky top-0 z-50 flex-shrink-0 shadow-md">
+        <div className="max-w-6xl mx-auto p-4 sm:px-6 w-full">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h1 className="text-xl font-bold text-white tracking-tight">{t.map}</h1>
-              <p className="text-xs text-[#FFF1E3]">Live Geo-Spatial Incident Heatmap</p>
+              <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">{t.map}</h1>
+              <p className="text-xs text-[#EAF5E8]">Live Geo-Spatial Incident Heatmap & Triage Pins</p>
             </div>
-            <Badge variant="secondary" className="text-xs font-bold text-[#000080] bg-white border border-[#E5E0D8]">
+            <Badge variant="secondary" className="text-xs font-bold text-[#000080] bg-[#EAF0FA] border border-[#000080]/30">
               🍃 OpenStreetMap
             </Badge>
           </div>
@@ -320,7 +321,7 @@ export function LeafletMapScreen({ reports, user, onReportSelect, onUpvote }: Le
                   size="sm"
                   className={`whitespace-nowrap font-bold text-xs h-8 px-3 rounded-full transition-all ${
                     isSelected 
-                      ? 'bg-[#FF9933] hover:bg-[#e88825] text-[#17202A] border-0 shadow-xs' 
+                      ? 'bg-[#138808] hover:bg-[#0B6B06] text-white border-0 shadow-xs' 
                       : 'bg-white/10 text-white hover:bg-white/20 border-white/20'
                   }`}
                   onClick={() => setSelectedFilter(option.value)}
@@ -343,44 +344,44 @@ export function LeafletMapScreen({ reports, user, onReportSelect, onUpvote }: Le
         />
 
         {/* District Info */}
-        <div className="absolute top-4 left-4 bg-white/95 backdrop-blur-xs px-3 py-2 rounded-xl text-xs font-bold text-[#17202A] shadow-md border border-[#E5E0D8] z-20 flex items-center gap-1.5">
+        <div className="absolute top-4 left-4 bg-[#EAF5E8]/95 backdrop-blur-xs px-3.5 py-2 rounded-xl text-xs font-bold text-[#17202A] shadow-md border border-[#138808]/30 z-20 flex items-center gap-1.5">
           <span className="text-[#138808]">📍</span>
-          <span>{user.district}</span>
+          <span className="text-[#000080]">{user.district}</span>
           <span className="text-[#52606D]">•</span>
-          <span className="text-[#000080]">{filteredReports.length} reports</span>
+          <span className="text-[#0B6B06]">{filteredReports.length} reports</span>
         </div>
       </div>
 
-      {/* Custom Bottom Popup for Selected Pin (without backdrop) */}
+      {/* Custom Bottom Popup for Selected Pin */}
       {selectedPin && (
         <motion.div 
-          className="fixed bottom-0 left-0 right-0 max-w-sm mx-auto bg-[#F8F6F2] border-t-2 border-[#FF9933] rounded-t-2xl shadow-2xl z-[10000] text-[#17202A]"
+          className="fixed bottom-0 left-0 right-0 max-w-lg mx-auto bg-[#FAFBF8] border-t-4 border-[#138808] rounded-t-2xl shadow-2xl z-[10000] text-[#17202A]"
           initial={{ y: "100%" }}
           animate={{ y: 0 }}
           exit={{ y: "100%" }}
           transition={{ type: "spring", damping: 25, stiffness: 500 }}
         >
-          <div className="h-[60vh] overflow-y-auto">
+          <div className="max-h-[65vh] overflow-y-auto">
             {/* Header with close button */}
-            <div className="flex items-center justify-between p-4 border-b border-[#E5E0D8] bg-white sticky top-0">
-              <h3 className="text-base font-bold text-[#000080] text-left truncate pr-2">{selectedPin.title}</h3>
+            <div className="flex items-center justify-between p-4 border-b border-[#138808]/20 bg-[#000080] text-white sticky top-0">
+              <h3 className="text-sm font-bold text-white text-left truncate pr-2">{selectedPin.title}</h3>
               <button
                 onClick={() => setSelectedPin(null)}
-                className="p-1 hover:bg-[#F8F6F2] rounded-lg transition-colors text-[#52606D]"
+                className="p-1 hover:bg-white/20 rounded-lg transition-colors text-white"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             
             <div className="p-4 space-y-3.5">
-              <div className="aspect-video relative rounded-xl overflow-hidden border border-[#E5E0D8] bg-white">
+              <div className="aspect-video relative rounded-xl overflow-hidden border border-[#138808]/30 bg-slate-900">
                 <ImageWithFallback
                   src={selectedPin.imageUrl}
                   alt={selectedPin.title}
                   className="w-full h-full object-cover"
                 />
                 {selectedPin.isTamperDetected && (
-                  <div className="absolute top-2 right-2 bg-[#D92D20] text-white text-xs font-bold px-2 py-1 rounded">
+                  <div className="absolute top-2 right-2 bg-[#D32F2F] text-white text-xs font-bold px-2 py-1 rounded">
                     {t.tamperDetected}
                   </div>
                 )}
@@ -400,15 +401,15 @@ export function LeafletMapScreen({ reports, user, onReportSelect, onUpvote }: Le
                   </span>
                 </div>
 
-                <p className="text-xs font-medium text-[#52606D]">
+                <p className="text-xs font-semibold text-[#52606D]">
                   {selectedPin.ward} • {selectedPin.street} • {selectedPin.distance}km away
                 </p>
 
-                <Badge variant="secondary" className="text-xs font-medium bg-[#EAF0FA] text-[#000080] border border-[#000080]/20">
+                <Badge variant="secondary" className="text-xs font-medium bg-[#EAF0FA] text-[#000080] border border-[#000080]/25">
                   {selectedPin.aiTag} — {selectedPin.aiConfidence}% {t.confidence}
                 </Badge>
 
-                <p className="text-xs text-[#17202A] leading-relaxed bg-white p-3 rounded-lg border border-[#E5E0D8]">
+                <p className="text-xs text-[#17202A] leading-relaxed bg-[#F4F9F2] p-3 rounded-lg border border-[#138808]/20">
                   {selectedPin.description}
                 </p>
               </div>
@@ -416,10 +417,10 @@ export function LeafletMapScreen({ reports, user, onReportSelect, onUpvote }: Le
               <div className="flex gap-2 pt-1">
                 <Button
                   variant="outline"
-                  className="flex-1 bg-white hover:bg-[#F8F6F2] border-[#E5E0D8] text-[#17202A] font-bold text-xs h-9"
+                  className="flex-1 bg-[#EAF5E8] hover:bg-[#DFF0DC] border-[#138808]/30 text-[#000080] font-bold text-xs h-9"
                   onClick={() => onReportSelect(selectedPin)}
                 >
-                  <Eye className="w-4 h-4 mr-1.5 text-[#000080]" />
+                  <Eye className="w-4 h-4 mr-1.5 text-[#138808]" />
                   {t.viewDetails}
                 </Button>
                 

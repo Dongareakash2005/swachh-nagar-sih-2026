@@ -4,7 +4,7 @@ import { Heart, Users, Loader } from 'lucide-react';
 
 export function LoadingScreen() {
   return (
-    <div className="min-h-screen bg-[#F8F6F2] flex flex-col items-center justify-center p-6 text-[#17202A]">
+    <div className="min-h-screen bg-[#FAFBF8] flex flex-col items-center justify-center p-6 text-[#17202A]">
       <motion.div 
         className="text-center"
         initial={{ opacity: 0, y: 20 }}
@@ -13,7 +13,7 @@ export function LoadingScreen() {
       >
         {/* App Logo */}
         <motion.div 
-          className="w-48 mx-auto mb-6 p-3 bg-white rounded-2xl border border-[#E5E0D8] shadow-md"
+          className="w-48 mx-auto mb-6 p-3 bg-[#EAF5E8] rounded-2xl border border-[#138808]/30 shadow-md"
           animate={{ 
             scale: [1, 1.03, 1] 
           }}
@@ -53,7 +53,7 @@ export function LoadingScreen() {
 
         {/* Features */}
         <motion.div 
-          className="space-y-3 bg-white p-4 rounded-xl border border-[#E5E0D8] shadow-2xs max-w-xs mx-auto"
+          className="space-y-3 bg-[#F4F9F2] p-4 rounded-xl border border-[#138808]/25 shadow-2xs max-w-xs mx-auto"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.8, duration: 0.8 }}

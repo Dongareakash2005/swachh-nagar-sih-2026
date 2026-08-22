@@ -64,8 +64,8 @@ export function MediaCarousel({ media, className = '' }: MediaCarouselProps) {
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-                  <div className="w-16 h-16 bg-white/90 rounded-full flex items-center justify-center">
-                    <Play className="w-8 h-8 text-gray-800 ml-1" />
+                  <div className="w-16 h-16 bg-[#FAFBF8] rounded-full flex items-center justify-center shadow-lg border border-[#138808]/30">
+                    <Play className="w-8 h-8 text-[#000080] ml-1" />
                   </div>
                 </div>
               </div>
@@ -107,7 +107,7 @@ export function MediaCarousel({ media, className = '' }: MediaCarouselProps) {
               key={index}
               onClick={(e) => goToSlide(index, e)}
               className={`w-2 h-2 rounded-full transition-colors ${
-                index === currentIndex ? 'bg-white' : 'bg-white/50'
+                index === currentIndex ? 'bg-[#FF9933]' : 'bg-[#FAFBF8]/60'
               }`}
             />
           ))}

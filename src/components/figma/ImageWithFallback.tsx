@@ -22,8 +22,8 @@ export function ImageWithFallback(props: React.ImgHTMLAttributes<HTMLImageElemen
     <div className={`relative ${className ?? ''}`} style={style}>
       {/* Loading skeleton */}
       {isLoading && !didError && (
-        <div className="absolute inset-0 bg-gray-200 animate-pulse flex items-center justify-center">
-          <div className="w-8 h-8 text-gray-400">
+        <div className="absolute inset-0 bg-[#EAF5E8] animate-pulse flex items-center justify-center border border-[#138808]/20">
+          <div className="w-8 h-8 text-[#138808]/40">
             <svg viewBox="0 0 24 24" fill="currentColor">
               <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
             </svg>
@@ -32,7 +32,7 @@ export function ImageWithFallback(props: React.ImgHTMLAttributes<HTMLImageElemen
       )}
       
       {didError ? (
-        <div className="inline-block bg-gray-100 text-center align-middle w-full h-full">
+        <div className="inline-block bg-[#F4F9F2] text-center align-middle w-full h-full border border-[#138808]/20">
           <div className="flex items-center justify-center w-full h-full">
             <img src={ERROR_IMG_SRC} alt="Error loading image" {...rest} data-original-url={src} />
           </div>
