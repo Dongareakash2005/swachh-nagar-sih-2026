@@ -9,6 +9,12 @@ export interface SubmitReportInput {
   imageFile?: File | null;
   voiceUrl?: string | null;
   voiceFile?: File | Blob | null;
+  transcript?: string | null;
+  aiSummary?: string | null;
+  aiCategory?: string | null;
+  aiPriority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | 'high' | 'medium' | 'low';
+  recommendedDepartment?: string | null;
+  reason?: string | null;
   district: string;
   ward: string;
   street: string;
@@ -20,6 +26,59 @@ export interface SubmitReportInput {
   priority?: 'high' | 'medium' | 'low';
   aiDepartment?: string;
 }
+
+/**
+ * Uploads citizen recorded voice audio to Supabase Storage bucket 'voice-notes'.
+ * Returns public URL and storage path.
+ */
+export async function uploadVoiceAudioToStorage(
+  voiceBlob: Blob | File,
+  userId?: string
+): Promise<{ publicUrl: string; path: string }> {
+  if (!isSupabaseConfigured) {
+    const localUrl = URL.createObjectURL(voiceBlob);
+    return { publicUrl: localUrl, path: `local/${Date.now()}_voice.webm` };
+  }
+
+  try {
+    const voiceExt = voiceBlob.type?.includes('mp4')
+      ? 'mp4'
+      : voiceBlob.type?.includes('ogg')
+      ? 'ogg'
+      : 'webm';
+    const voiceFileName = `${Date.now()}_voice_${Math.random().toString(36).slice(2, 9)}.${voiceExt}`;
+    const voiceFilePath = userId ? `${userId}/${voiceFileName}` : `reports/${voiceFileName}`;
+    const voiceContentType = voiceBlob.type || 'audio/webm';
+
+    const { data, error } = await supabase.storage
+      .from('voice-notes')
+      .upload(voiceFilePath, voiceBlob, {
+        contentType: voiceContentType,
+        cacheControl: '3600',
+        upsert: false,
+      });
+
+    if (error) {
+      console.warn('[Supabase Storage Voice Upload Warning]:', error);
+      const localUrl = URL.createObjectURL(voiceBlob);
+      return { publicUrl: localUrl, path: voiceFilePath };
+    }
+
+    const { data: publicUrlData } = supabase.storage
+      .from('voice-notes')
+      .getPublicUrl(data.path);
+
+    return {
+      publicUrl: publicUrlData?.publicUrl || URL.createObjectURL(voiceBlob),
+      path: data.path,
+    };
+  } catch (err) {
+    console.warn('[Supabase Storage Voice Upload Exception]:', err);
+    const localUrl = URL.createObjectURL(voiceBlob);
+    return { publicUrl: localUrl, path: `fallback/${Date.now()}_voice.webm` };
+  }
+}
+
 
 export const getDepartmentName = (issueType: string): string => {
   const departments: Record<string, string> = {

@@ -16,6 +16,13 @@ import { VoiceRecorder } from './VoiceRecorder';
 export interface ReportSubmitPayload extends Omit<Report, 'id' | 'timestamp' | 'upvotes' | 'comments' | 'distance' | 'hasUserUpvoted'> {
   imageFile?: File | null;
   voiceFile?: File | Blob | null;
+  voiceUrl?: string | null;
+  transcript?: string | null;
+  aiSummary?: string | null;
+  aiCategory?: string | null;
+  aiPriority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | 'high' | 'medium' | 'low';
+  recommendedDepartment?: string | null;
+  reason?: string | null;
   aiDepartment?: string;
 }
 
@@ -43,6 +50,8 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
   const [description, setDescription] = useState<string>('');
   const [hasVoiceNote, setHasVoiceNote] = useState(false);
   const [recordedVoiceBlob, setRecordedVoiceBlob] = useState<Blob | null>(null);
+  const [voiceStorageUrl, setVoiceStorageUrl] = useState<string | null>(null);
+  const [voiceTranscript, setVoiceTranscript] = useState<string>('');
   const [aiAnalysis, setAiAnalysis] = useState<AIAnalysisResult | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -179,10 +188,17 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
       status: 'pending' as const,
       severity: aiAnalysis?.severity || severity[0],
       type: aiAnalysis?.type || issueType,
-      userId: 'current-user',
+      userId: user.id || 'current-user',
       priority: (aiAnalysis?.priority === 'critical' ? 'high' : aiAnalysis?.priority) || (severity[0] >= 7 ? 'high' : severity[0] >= 4 ? 'medium' : 'low'),
       imageFile: selectedImageFile,
-      voiceFile: hasVoiceNote ? recordedVoiceBlob : null
+      voiceFile: hasVoiceNote ? recordedVoiceBlob : null,
+      voiceUrl: voiceStorageUrl,
+      transcript: voiceTranscript || (hasVoiceNote ? description : null),
+      aiSummary: aiAnalysis?.primaryIssue || null,
+      aiCategory: aiAnalysis?.category || null,
+      aiPriority: (aiAnalysis?.priority?.toUpperCase() as any) || (severity[0] >= 7 ? 'HIGH' : 'MEDIUM'),
+      recommendedDepartment: aiAnalysis?.suggestedDepartment || null,
+      reason: aiAnalysis?.reason || null,
     };
 
     setIsSubmitting(true);
@@ -356,25 +372,51 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
               {t.recordVoiceNote} ({t.optional})
             </label>
             <VoiceRecorder 
-              onRecordingComplete={(hasRec, audioBlob, finalTranscript) => {
+              onRecordingComplete={(hasRec, audioBlob, finalTranscript, aiResult, storageUrl) => {
                 setHasVoiceNote(hasRec);
                 setRecordedVoiceBlob(audioBlob || null);
+                if (storageUrl) {
+                  setVoiceStorageUrl(storageUrl);
+                }
                 if (finalTranscript && finalTranscript.trim()) {
                   const cleanTrans = finalTranscript.trim();
+                  setVoiceTranscript(cleanTrans);
                   setDescription(prev => {
                     const cleanPrev = prev.trim();
                     if (!cleanPrev) return cleanTrans;
                     if (cleanPrev.includes(cleanTrans)) return cleanPrev;
                     return `${cleanPrev}\n${cleanTrans}`;
                   });
-                  // Trigger real AI analysis immediately upon voice transcription
-                  runAiAnalysis(cleanTrans);
+                }
+                if (aiResult) {
+                  setAiAnalysis({
+                    category: aiResult.category,
+                    confidence: aiResult.confidence,
+                    suggestedDepartment: aiResult.recommended_department,
+                    primaryIssue: aiResult.summary,
+                    secondaryIssues: [],
+                    riskFactors: aiResult.riskFactors || [],
+                    estimatedResolutionTime: aiResult.estimatedResolutionTime || '2-3 days',
+                    severity: aiResult.severity,
+                    priority: aiResult.priority?.toLowerCase() as any,
+                    type: aiResult.type,
+                    reason: aiResult.reason,
+                    urgencyScore: aiResult.severity,
+                    keywords: [],
+                  });
+                  if (aiResult.type) {
+                    setIssueType(aiResult.type);
+                  }
+                  if (aiResult.severity) {
+                    setSeverity([aiResult.severity]);
+                  }
                 }
               }}
               onTranscriptUpdate={(liveTranscript) => {
                 if (liveTranscript && liveTranscript.trim()) {
+                  const cleanTrans = liveTranscript.trim();
+                  setVoiceTranscript(cleanTrans);
                   setDescription(prev => {
-                    const cleanTrans = liveTranscript.trim();
                     if (!prev.trim()) {
                       return cleanTrans;
                     }
@@ -382,7 +424,33 @@ export function ReportScreen({ user, onSubmit, onCancel }: ReportScreenProps) {
                   });
                 }
               }}
+              onAiResult={(aiResult) => {
+                setAiAnalysis({
+                  category: aiResult.category,
+                  confidence: aiResult.confidence,
+                  suggestedDepartment: aiResult.recommended_department,
+                  primaryIssue: aiResult.summary,
+                  secondaryIssues: [],
+                  riskFactors: aiResult.riskFactors || [],
+                  estimatedResolutionTime: aiResult.estimatedResolutionTime || '2-3 days',
+                  severity: aiResult.severity,
+                  priority: aiResult.priority?.toLowerCase() as any,
+                  type: aiResult.type,
+                  reason: aiResult.reason,
+                  urgencyScore: aiResult.severity,
+                  keywords: [],
+                });
+                if (aiResult.type) {
+                  setIssueType(aiResult.type);
+                }
+                if (aiResult.severity) {
+                  setSeverity([aiResult.severity]);
+                }
+              }}
               language={isOtherComplaintLang ? (customComplaintLanguage || 'others') : complaintLanguage}
+              district={user.district}
+              ward="General"
+              userId={user.id}
             />
           </div>
 

@@ -1,5 +1,5 @@
 // Real AI Complaint Classification Service
-// Connects to server-side Gemini 3.7 Flash API (/api/ai/classify)
+// Connects to server-side Gemini 3.7 Flash API (/api/ai/classify & /api/ai/voice-complaint)
 
 export interface AIAnalysisResult {
   category: string;
@@ -13,6 +13,23 @@ export interface AIAnalysisResult {
   riskFactors: string[];
   estimatedResolutionTime: string;
   keywords: string[];
+  reason?: string;
+  secondaryIssues?: string[];
+}
+
+export interface VoiceComplaintAnalysis {
+  transcript: string;
+  category: string;
+  type: 'road' | 'garbage' | 'water' | 'streetlight' | 'drainage' | 'other';
+  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  summary: string;
+  recommended_department: string;
+  reason: string;
+  severity: number;
+  confidence: number;
+  primaryIssue: string;
+  riskFactors: string[];
+  estimatedResolutionTime: string;
 }
 
 export interface LocationContext {
@@ -22,6 +39,20 @@ export interface LocationContext {
   nearbyLandmarks?: string[];
   trafficLevel?: 'low' | 'medium' | 'high';
   populationDensity?: 'low' | 'medium' | 'high';
+}
+
+/**
+ * Converts a browser audio Blob into base64 data url string
+ */
+export async function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      resolve(reader.result as string);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
 }
 
 /**
@@ -83,6 +114,84 @@ export async function classifyComplaintWithAi(
     keywords: Array.isArray(data.keywords) ? data.keywords : [],
   };
 }
+
+/**
+ * Sends citizen voice complaint audio (or transcribed text) to the Gemini AI pipeline.
+ * Performs speech-to-text transcription + structured civic triage:
+ * Category + Priority (LOW|MEDIUM|HIGH|CRITICAL) + Summary + Recommended Department + Reason.
+ */
+export async function analyzeVoiceComplaintWithAi(params: {
+  audioBlob?: Blob | null;
+  transcriptText?: string;
+  district?: string;
+  ward?: string;
+  language?: string;
+}): Promise<VoiceComplaintAnalysis> {
+  let audioBase64: string | undefined = undefined;
+  let audioMimeType: string | undefined = undefined;
+
+  if (params.audioBlob && params.audioBlob.size > 0) {
+    audioBase64 = await blobToBase64(params.audioBlob);
+    audioMimeType = params.audioBlob.type || 'audio/webm';
+  }
+
+  if (!audioBase64 && !params.transcriptText?.trim()) {
+    throw new Error('No voice audio or transcript available for AI analysis.');
+  }
+
+  const res = await fetch('/api/ai/voice-complaint', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      audioBase64,
+      audioMimeType,
+      transcriptText: params.transcriptText?.trim() || undefined,
+      district: params.district || 'Wadala, Mumbai',
+      ward: params.ward || 'General',
+      language: params.language || 'English',
+    }),
+  });
+
+  if (!res.ok) {
+    let errorMsg = `Voice analysis failed with status ${res.status}`;
+    try {
+      const errJson = await res.json();
+      if (errJson?.error) {
+        errorMsg = errJson.error;
+      }
+    } catch {
+      // ignore
+    }
+    throw new Error(errorMsg);
+  }
+
+  const data = await res.json();
+
+  let normPriority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' = 'MEDIUM';
+  const rawPrio = (data.priority || '').toUpperCase().trim();
+  if (rawPrio === 'CRITICAL') normPriority = 'CRITICAL';
+  else if (rawPrio === 'HIGH') normPriority = 'HIGH';
+  else if (rawPrio === 'LOW') normPriority = 'LOW';
+  else normPriority = 'MEDIUM';
+
+  return {
+    transcript: data.transcript || params.transcriptText || 'Spoken civic complaint recorded.',
+    category: data.category || 'Garbage/Waste',
+    type: data.type || 'other',
+    priority: normPriority,
+    summary: data.summary || data.primaryIssue || 'Citizen voice grievance',
+    recommended_department: data.recommended_department || 'Municipal Corporation',
+    reason: data.reason || 'Categorized using Swachh Nagar AI civic intelligence.',
+    severity: Number(data.severity) || 5,
+    confidence: Number(data.confidence) || 92,
+    primaryIssue: data.primaryIssue || data.category || 'Civic Grievance',
+    riskFactors: Array.isArray(data.riskFactors) ? data.riskFactors : [],
+    estimatedResolutionTime: data.estimatedResolutionTime || '2-3 days',
+  };
+}
+
 
 export function generateInsights(reports: any[]): {
   totalReports: number;

@@ -4,12 +4,13 @@
   import tailwindcss from '@tailwindcss/vite';
   import path from 'path';
   import fs from 'fs';
-  import { classifyCivicComplaint } from './server/aiService';
+  import { classifyCivicComplaint, transcribeAndAnalyzeVoiceComplaint } from './server/aiService';
 
   function viteAiApiPlugin(): Plugin {
     return {
       name: 'vite-ai-api-plugin',
       configureServer(server) {
+        // Text complaint classification endpoint
         server.middlewares.use('/api/ai/classify', async (req, res) => {
           if (req.method !== 'POST') {
             res.statusCode = 405;
@@ -58,6 +59,64 @@
                   error:
                     err.message ||
                     'An error occurred while analyzing the complaint with AI.',
+                })
+              );
+            }
+          });
+        });
+
+        // Voice complaint transcription & multimodal AI analysis endpoint
+        server.middlewares.use('/api/ai/voice-complaint', async (req, res) => {
+          if (req.method !== 'POST') {
+            res.statusCode = 405;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: 'Method Not Allowed' }));
+            return;
+          }
+
+          let bodyStr = '';
+          req.on('data', (chunk) => {
+            bodyStr += chunk;
+          });
+
+          req.on('end', async () => {
+            try {
+              const body = bodyStr ? JSON.parse(bodyStr) : {};
+              const { audioBase64, audioMimeType, transcriptText, district, ward, language } = body;
+
+              if (!audioBase64 && !transcriptText?.trim()) {
+                res.statusCode = 400;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(
+                  JSON.stringify({
+                    error: 'Either audio data or transcript text is required for voice complaint analysis.',
+                  })
+                );
+                return;
+              }
+
+              const result = await transcribeAndAnalyzeVoiceComplaint({
+                audioBase64,
+                audioMimeType,
+                transcriptText,
+                district,
+                ward,
+                language,
+              });
+
+              res.statusCode = 200;
+              res.setHeader('Content-Type', 'application/json');
+              res.end(JSON.stringify(result));
+            } catch (err: any) {
+              console.error('[Vite AI Voice Middleware Error]:', err);
+              const statusCode = err.message?.includes('GEMINI_API_KEY') ? 503 : 500;
+              res.statusCode = statusCode;
+              res.setHeader('Content-Type', 'application/json');
+              res.end(
+                JSON.stringify({
+                  error:
+                    err.message ||
+                    'An error occurred while analyzing the voice complaint with AI.',
                 })
               );
             }
